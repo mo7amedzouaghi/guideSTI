@@ -64,6 +64,9 @@ function compareSel(attendu, eleve) {
   const a = parties(A), s = parties(S);
   if (a.etat !== s.etat) return null;                      // :hover / :focus doivent correspondre
   if (a.base === s.base) return "ok";
+  // éléments équivalents pour la correction : la page (body, html, *), le menu (nav, menu, nav ul), les liens du menu (a, li)
+  const EQ = [["body", "html", "*"], ["nav", "menu", "nav ul", "menu ul"], ["a", "li", "nav a", "nav li", "nav ul li", "menu a", "menu li", "li a", "ul li a"]];
+  if (EQ.some((g) => g.includes(a.base) && g.includes(s.base))) return "tolere";
   const dernier = (x) => x.split(" ").pop();
   // contexte ajouté ou retiré : « header h1 » pour « h1 », « h1 » pour « header h1 »
   if (s.base.endsWith(" " + a.base) || s.base.endsWith(" > " + a.base) || a.base.endsWith(" " + s.base) || a.base.endsWith(" > " + s.base)) return "tolere";

@@ -14,6 +14,7 @@ const TOL = require("./tolerance.js");
 const STYLECALC = require("./stylecalc.js");
 const CSSCODE = require("./csscode.js");
 const HTMLCODE = require("./htmlcode.js");
+const JSLOG = require("./jslogique.js");
 // réglages par défaut de la correction tolérante (modifiables pour chaque devoir)
 // règles validées par l'enseignant : code → points retirés (case cochée = −0,25 ; décochée = 0, erreur tolérée sans pénalité).
 // Une erreur n'est pénalisée qu'une fois par élève, même si elle touche plusieurs critères.
@@ -183,6 +184,7 @@ function fichiersEleve(dossier, isoles) {
   })(dossier, 0);
   return res.sort();
 }
+function levenshtein(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 function motifFichier(motif) {
   const m = String(motif || "").trim().toLowerCase();
   if (!m) return null;
@@ -403,7 +405,7 @@ function decouperMotifs(param) {
 /* Corps d'une fonction JS repéré par son nom, même si le reste du fichier est cassé (accolade manquante ailleurs…) */
 function extraireFonction(code, nom) {
   const esc = String(nom).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const m = new RegExp("(?:function\\s+" + esc + "\\s*\\(|(?:const|let|var)\\s+" + esc + "\\s*=\\s*(?:function|\\([^)]*\\)\\s*=>))", "i").exec(code);
+  const m = new RegExp("(?:function\\s+" + esc + "\\s*(?:\\(|\\{|\\r?\\n)|(?:const|let|var)\\s+" + esc + "\\s*=\\s*(?:function|\\([^)]*\\)\\s*=>))", "i").exec(code);
   if (!m) return null;
   const i = code.indexOf("{", m.index);
   if (i < 0) return code.slice(m.index);
@@ -423,6 +425,9 @@ function motifs(param) {
   return decouperMotifs(param).map((m0) => {
     const sc = /^@([A-Za-z_$][\w$]*)::(.+)$/s.exec(m0);
     if (sc) { const b = motifs(sc[2])[0]; return { m: m0, portee: sc[1], m2: sc[2], test: (t) => { const f = extraireFonction(t, sc[1]); return f !== null && b.test(f); } }; }
+    // « function x( » : en-tête accepté sans parenthèses (function x{) — la faute est jugée par la logique, pas par l'absence
+    const fh = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m0);
+    if (fh) { const re = new RegExp("function\\s+" + fh[1] + "\\s*[({\\r\\n]", "i"); return { m: m0, test: (t) => re.test(t) }; }
     const m = m0;
     const r = /^\/(.+)\/([a-z]*)$/.exec(m);
     if (r) { try { const re = new RegExp(r[1], r[2].includes("i") ? r[2] : r[2] + "i"); return { m, test: (t) => re.test(t) }; } catch (e) { /* motif littéral */ } }
@@ -571,11 +576,20 @@ async function verifier(c, ctx) {
       }
       // tolérant : espaces, guillemets et casse ignorés ; nom mal orthographié = crédit avec pénalité
       // fonction demandée absente : le code écrit dans une autre fonction est évalué quand même (−0,25 une seule fois)
+      // remplaçante : fonction au nom voisin (genereDefi, afficheDate) ou, pour un contrôle, la fonction qui teste le champ de l'exigence
       const absentes = new Set(mo.filter((m) => m.portee && extraireFonction(tout, m.portee) === null).map((m) => m.portee));
-      const fnAbs = (m) => { const f = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m); return f && absentes.has(f[1]) ? f[1] : ""; };
+      const subst = {};
+      for (const a of absentes) {
+        const noms = Object.keys(JSLOG.fonctions(tout)), na = a.toLowerCase();
+        const voisin = noms.find((n) => { const b = n.toLowerCase(); return b !== na && (b.startsWith(na.slice(0, Math.max(5, na.length - 3))) || TOL.estFauteDeFrappe && levenshtein(b, na) <= 3); });
+        subst[a] = voisin || JSLOG.fonctionQuiTeste(tout, c.exigence || c.critere) || "";
+      }
+      const fnAbs = (m) => { const f = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m); return f && absentes.has(f[1]) && subst[f[1]] ? f[1] : ""; };
       const r = mo.map((m) => {
         if (fnAbs(m)) return { m: m.m, score: 0, fonctionAbsente: fnAbs(m) };
-        const cible = m.portee ? (absentes.has(m.portee) ? tout : extraireFonction(tout, m.portee) || "") : tout;
+        const cible = m.portee ? (absentes.has(m.portee) ? (subst[m.portee] ? extraireFonction(tout, subst[m.portee]) || "" : "") : extraireFonction(tout, m.portee) || "") : tout;
+        const fh = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m);
+        if (fh && new RegExp("function\\s+" + fh[1] + "\\s*[({\\r\\n]").test(cible)) return { m: m.m, score: 1 };
         const x = Object.assign({ m: m.m }, TOL.chercherMotif(m.portee ? m.m2 : m.m, cible, c.verif === "contient" && regleActive(ctx, "C1") ? 0.5 : 0));
         // B4 : même valeur écrite autrement (red / #ff0000, bold / 700)
         if (!x.score && c.verif === "contient" && regleActive(ctx, "B4")) {
@@ -592,7 +606,7 @@ async function verifier(c, ctx) {
         // la fonction n'existe pas mais son travail est fait ailleurs : la ligne « function x( » est accordée avec −0,25 (une fois par copie)
         let fa0 = { retrait: 0 };
         const ailleurs = r.filter((x) => x.fonctionAbsente && r.some((y) => !y.fonctionAbsente && y.score > 0));
-        if (ailleurs.length) { ailleurs.forEach((x) => { x.score = 1; }); fa0 = deduire(ctx, ailleurs.map((x) => ({ code: "F", type: "FN|" + x.fonctionAbsente, cle: "FN|" + x.fonctionAbsente, montant: 0.25, texte: "fonction " + x.fonctionAbsente + "() absente : travail écrit dans une autre fonction" })), part * ailleurs.length); }
+        if (ailleurs.length) { ailleurs.forEach((x) => { x.score = 1; }); fa0 = deduire(ctx, ailleurs.map((x) => ({ code: "F", type: "FN|" + x.fonctionAbsente, cle: "FN|" + x.fonctionAbsente, montant: 0.25, texte: "fonction " + x.fonctionAbsente + "() absente : travail écrit dans " + subst[x.fonctionAbsente] + "()" })), part * ailleurs.length); }
         let manque = r.filter((x) => !x.score).map((x) => x.m);
         const d = approx.length ? deduire(ctx, approx.map((x) => ({ code: x.code || "C1", type: x.code === "B4" ? "B4" : undefined, texte: x.detail })), part * approx.length) : { retrait: 0 };
         // attribut / propriété manquant : −0,25 (réglable) au lieu de perdre toute la part, si le travail existe
@@ -604,7 +618,14 @@ async function verifier(c, ctx) {
         }
         const exacts2 = r.filter((x) => x.score === 1).length;
         const o = res(part * (exacts2 + approx.length + attrs.length) - d.retrait - fa.retrait - fa0.retrait, (manque.length ? "Manque : " + manque.join(", ") : attrs.length ? "Le reste est présent" : "Tout est présent") + (attrs.length ? " — attribut(s) manquant(s) : " + attrs.join(", ") + texteRetrait(fa) : "") + (approx.length ? " — accepté : " + approx.map((x) => x.detail).join(" ; ") + texteRetrait(d) : ""));
-        if (ailleurs.length) o.justif += " — " + ailleurs.map((x) => "fonction " + x.fonctionAbsente + "() absente : code évalué dans une autre fonction (−0,25)").join(" ; ");
+        // logique du code (arbre syntaxique de la fonction) : champ testé, arrêt, bornes, bon argument, test inversé, return true
+        const portee = (mo.find((m) => m.portee) || {}).portee;
+        if (portee && o.points > 0 && /\.js$/i.test(l[0] || "")) {
+          const mm = ctx.memo || (ctx.memo = {}); mm.jslog = mm.jslog || new Set();
+          const df = JSLOG.defauts(tout, absentes.has(portee) ? subst[portee] || portee : portee, c.exigence || c.critere, mm.jslog, absentes.has(portee));
+          if (df.length) { const pl = df.filter((x) => x.plafond !== undefined).reduce((a, x) => Math.min(a, x.plafond), Infinity); const r2 = res(Math.max(0, Math.min(pl, o.points - df.reduce((a, x) => a + (x.montant || 0), 0))), o.justif + " — logique : " + df.map((x) => x.texte + (x.montant ? " (−" + String(x.montant).replace(".", ",") + ")" : " (0,25 au plus)")).join(" ; ")); o.points = r2.points; o.justif = r2.justif; o.revoir = true; }
+        }
+        if (ailleurs.length) o.justif += " — " + ailleurs.map((x) => "fonction " + x.fonctionAbsente + "() absente : code de " + subst[x.fonctionAbsente] + "() évalué (−0,25)").join(" ; ");
         if (approx.length || attrs.length || ailleurs.length) o.revoir = true;
         return o;
       }

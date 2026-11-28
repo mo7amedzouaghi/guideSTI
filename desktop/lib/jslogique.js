@@ -1,0 +1,174 @@
+/* Logique JavaScript lue dans le code (sans exécution) — complément des motifs « contient ».
+   Pour une fonction de contrôle et une exigence de l'énoncé (« Durée : entier compris entre 1 et l'autonomie du modèle »),
+   on vérifie dans l'arbre syntaxique de LA fonction (le reste du fichier peut être cassé) :
+     • un test (if) porte bien sur le champ concerné ;
+     • ce test arrête la saisie (return false, message) ;
+     • les bornes de l'énoncé figurent dans le test ;
+     • une fonction appelée reçoit le bon champ (autonomie(duree) au lieu de autonomie(modele)) ;
+     • un contrôle déjà écrit n'est pas utilisé à l'envers (if (verif(rep)) → erreur alors que verif retourne true si c'est juste) ;
+     • la fonction retourne true quand tout est valide ; l'appelant teste bien « si X() retourne true ».
+   Chaque défaut coûte 0,25 (0,5 pour un mauvais champ ou un test inversé). */
+"use strict";
+const acorn = require("acorn");
+
+const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+function corps(code, nom) {
+  const m = new RegExp("function\\s+" + nom + "\\s*(?:\\(|\\{|\\n)", "i").exec(code);
+  if (!m) return null;
+  const i = code.indexOf("{", m.index); if (i < 0) return null;
+  let niv = 0, q = "";
+  for (let k = i; k < code.length; k++) {
+    const ch = code[k];
+    if (q) { if (ch === "\\") k++; else if (ch === q) q = ""; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") q = ch;
+    else if (ch === "{") niv++;
+    else if (ch === "}" && --niv === 0) return code.slice(m.index, k + 1).replace(/^function\s+([\w$]+)\s*(?=\{)/, "function $1() ");
+  }
+  return null;
+}
+/* lecture tolérante : une ligne fautive est neutralisée (ses accolades gardées) et la lecture reprend, jusqu'à 10 fois */
+function parser(src) {
+  let t = src, retirees = 0;
+  for (let k = 0; k <= 10; k++) {
+    try { const a = acorn.parse(t, { ecmaVersion: "latest", allowReturnOutsideFunction: true }); a.lignesIgnorees = retirees; return a; }
+    catch (e) {
+      const l = e.loc ? e.loc.line - 1 : -1; if (l < 0) return null;
+      const L = t.split("\n"); if (l >= L.length) return null;
+      const garde = (L[l].match(/[{}]/g) || []).join("");
+      if (L[l].trim() === garde.trim() && k > 0) {
+        // l'erreur tombe sur une accolade : accolade manquante ou en trop → on équilibre en fin de texte
+        const o = (t.match(/\{/g) || []).length, f = (t.match(/\}/g) || []).length;
+        if (o > f) t += "}".repeat(o - f); else if (f > o) { L[l] = ""; t = L.join("\n"); }
+        else return null;
+        continue;
+      }
+      L[l] = garde; t = L.join("\n"); retirees++;
+    }
+  }
+  return null;
+}
+function marcher(n, f, parent) {
+  if (!n || typeof n.type !== "string") return;
+  f(n, parent);
+  for (const k of Object.keys(n)) { const v = n[k]; if (Array.isArray(v)) v.forEach((x) => marcher(x, f, n)); else if (v && typeof v.type === "string" && k !== "parent") marcher(v, f, n); }
+}
+// identifiant du champ lu dans une expression : getElementById("x").value, Number(...), .trim()…
+function champDe(e) {
+  let id = null;
+  marcher(e, (n) => { if (!id && n.type === "CallExpression" && n.callee.type === "MemberExpression" && /getElementById|querySelector/.test(n.callee.property.name || "") && n.arguments[0] && typeof n.arguments[0].value === "string") id = n.arguments[0].value.replace(/^#/, ""); });
+  return id;
+}
+function signalErreur(n) {
+  let e = false;
+  marcher(n, (x) => {
+    if (x.type === "ReturnStatement" && x.argument && x.argument.type === "Literal" && x.argument.value === false) e = true;
+    if (x.type === "CallExpression" && x.callee.type === "Identifier" && /^alert$/.test(x.callee.name)) e = true;
+    if (x.type === "AssignmentExpression" && x.left.type === "MemberExpression" && /innerHTML|textContent|value/.test(x.left.property.name || "")) e = true;
+  });
+  return e;
+}
+
+/* modèle d'une fonction */
+function analyser(code, nom) {
+  const src = corps(code, nom);
+  if (src === null) return null;
+  const ast = parser(src);
+  if (!ast) return { nom, illisible: true };
+  const fn = ast.body.find((x) => x.type === "FunctionDeclaration");
+  if (!fn) return { nom, illisible: true };
+  const lie = {}, ifs = [], appels = [];
+  let retTrue = false, retFalse = false;
+  marcher(fn.body, (n) => {
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) { const c = champDe(n.init) || (n.init.type === "Identifier" && lie[n.init.name]); if (c) lie[n.id.name] = c; }
+    if (n.type === "AssignmentExpression" && n.left.type === "Identifier") { const c = champDe(n.right) || (n.right.type === "Identifier" && lie[n.right.name]); if (c) lie[n.left.name] = c; }
+    if (n.type === "ReturnStatement" && n.argument && n.argument.type === "Literal") { if (n.argument.value === true) retTrue = true; if (n.argument.value === false) retFalse = true; }
+    if (n.type === "CallExpression" && n.callee.type === "Identifier") appels.push(n);
+  });
+  const champsDe = (e) => { const s = new Set(); marcher(e, (x) => { if (x.type === "Identifier" && lie[x.name]) s.add(lie[x.name]); const c = x.type === "CallExpression" ? champDe(x) : null; if (c) s.add(c); }); return s; };
+  marcher(fn.body, (n) => {
+    if (!/^(IfStatement|WhileStatement|DoWhileStatement)$/.test(n.type)) return;
+    if (!n.consequent) n.consequent = n.body;
+    const nombres = []; marcher(n.test, (x) => { if (x.type === "Literal" && typeof x.value === "number") nombres.push(x.value); });
+    const appelsTest = [];
+    marcher(n.test, (x, p) => { if (x.type === "CallExpression" && x.callee.type === "Identifier") appelsTest.push({ nom: x.callee.name, args: x.arguments.map((a) => champDe(a) || (a.type === "Identifier" && lie[a.name]) || null), nie: !!(p && p.type === "UnaryExpression" && p.operator === "!") || (p && p.type === "BinaryExpression" && /^[!=]==?$/.test(p.operator) && [p.left, p.right].some((y) => y.type === "Literal" && y.value === false)) }); });
+    ifs.push({ champs: champsDe(n.test), erreur: signalErreur(n.consequent), nombres, appelsTest, src: src.slice(n.test.start, n.test.end) });
+  });
+  return { nom, vide: fn.body.body.length === 0, lie, ifs, retTrue, retFalse, appels };
+}
+
+/* fonctions du fichier : paramètres et « validateur » (retourne une comparaison = true si c'est juste) */
+function fonctions(code) {
+  const r = {};
+  for (const m of String(code).matchAll(/function\s+([A-Za-z_$][\w$]*)\s*(?:\(([^)]*)\)|(?=\{|\n))/g)) {
+    const src = corps(code, m[1]); const ast = src && parser(src);
+    let compare = false;
+    if (ast) marcher(ast, (n) => { if (n.type === "ReturnStatement" && n.argument && (n.argument.type === "BinaryExpression" && /^[=!]==?$/.test(n.argument.operator) || n.argument.type === "LogicalExpression")) compare = true; });
+    r[m[1]] = { params: (m[2] || "").split(",").map((x) => x.trim()).filter(Boolean), compare };
+  }
+  return r;
+}
+
+/* défauts de logique pour une exigence de contrôle */
+function defauts(code, nomFn, exigence, deja, remplacee) {
+  const out = [];
+  let f = analyser(code, nomFn);
+  if (f && f.vide) return out;
+  if (!f) {
+    // fonction demandée absente : la fonction du fichier qui teste le champ de l'exigence
+    const lib = norm(String(exigence || "").split(/\s*:\s*/)[0]);
+    for (const nom of Object.keys(fonctions(code))) { const g = analyser(code, nom); if (g && !g.illisible && g.ifs.some((i) => [...i.champs].some((id) => lib.includes(norm(id))))) { f = g; nomFn = nom; break; } }
+  }
+  if (!f || f.illisible) return out;
+  const t = String(exigence || ""), libelle = t.split(/\s*:\s*/)[0], fns = fonctions(code);
+  deja = deja || new Set();
+  // « si X() retourne true » : l'appelant teste le résultat de X
+  const si = /si\s+([A-Za-z_]\w*)\s*\(\)\s*retourne\s+true/i.exec(t);
+  if (si) {
+    if (!fonctions(code)[si[1]]) return out;          // fonction appelée absente : déjà pénalisée ailleurs
+    const ok = f.ifs.some((i) => i.appelsTest.some((a) => a.nom === si[1] && !a.nie));
+    if (!ok) out.push({ montant: 0.5, texte: "pas de test « if (" + si[1] + "()) » avant le calcul" });
+    return out;
+  }
+  // seulement pour une exigence de contrôle de saisie (« Durée : entier compris entre… ; Message : … »)
+  if (!/au\s+moins|au\s+plus|doit|compris|entier|[ée]gale?s?\b|caract[èe]res|initiales|message|obligatoire|valide|invalide/i.test(t) || libelle.length > 40 || /\(\)/.test(libelle)) {
+    if (f.retFalse && !f.retTrue && !remplacee && !deja.has("retTrue|" + nomFn) && /retourne/i.test(t)) { deja.add("retTrue|" + nomFn); out.push({ montant: 0.25, texte: nomFn + "() ne retourne pas true quand tout est valide" }); }
+    return out;
+  }
+  // champ visé : identifiant lu dans la fonction dont le nom figure dans le libellé de l'exigence
+  const ids = [...new Set(Object.values(f.lie).concat(f.ifs.flatMap((i) => [...i.champs])))];
+  const n = norm(libelle), champ = ids.find((id) => n.includes(norm(id)) || norm(id).includes(n.slice(0, 5)) && n.length >= 4);
+  if (!champ) {
+    const mots = String(libelle).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4);
+    if (mots.length && !f.ifs.some((i) => mots.some((w) => norm(i.src).includes(w.slice(0, 4))))) out.push({ plafond: 0.25, texte: "aucun test reconnaissable sur « " + libelle.trim() + " »" });
+    return out;
+  }
+  const tests = f.ifs.filter((i) => i.champs.has(champ));
+  if (!tests.length) { out.push({ plafond: 0.25, texte: "aucun test sur le champ « " + champ + " »" }); return out; }
+  if (!tests.some((i) => i.erreur)) out.push({ montant: 0.25, texte: "le test sur « " + champ + " » n'arrête pas la saisie (ni return false, ni message)" });
+  // bornes numériques de l'énoncé (hors message)
+  const sansMsg = t.replace(/«[^»]*»/g, "");
+  const bornes = [...new Set(Array.from(sansMsg.matchAll(/(?:au\s+moins|au\s+plus|entre|et|sup[ée]rieure?\s+(?:ou\s+[ée]gale?\s+)?[àa]|inf[ée]rieure?\s+(?:ou\s+[ée]gale?\s+)?[àa]|longueur(?:\s+de)?|[≥≤<>=])\s*(\d+)\b|\b(\d+)\s+caract[èe]res/gi)).map((m) => Number(m[1] || m[2])).filter((x) => x < 1000))];
+  const vues = new Set(tests.flatMap((i) => i.nombres));
+  const manquent = bornes.filter((b) => !vues.has(b) && !vues.has(b - 1) && !vues.has(b + 1));
+  if (manquent.length) out.push({ montant: 0.25, texte: "borne " + manquent.join(", ") + " absente du test" });
+  // argument : g(p) défini avec un paramètre qui porte le nom d'un champ, appelé avec un autre champ
+  for (const i of tests) for (const a of i.appelsTest) {
+    const def = fns[a.nom]; if (!def) continue;
+    a.args.forEach((arg, k) => { const p = def.params[k]; if (arg && p && ids.some((id) => norm(id) === norm(p)) && norm(arg) !== norm(p)) { const cle = a.nom + "|" + arg; if (!deja.has(cle)) { deja.add(cle); out.push({ montant: 0.5, texte: a.nom + "(" + arg + ") au lieu de " + a.nom + "(" + p + ")" }); } } });
+    // contrôle utilisé à l'envers : erreur signalée quand le validateur répond « juste »
+    if (def.compare && !a.nie && i.erreur && !/!=|<|>/.test(i.src.replace(new RegExp(a.nom + "\\s*\\([^)]*\\)"), ""))) out.push({ montant: 0.5, texte: "test inversé : « if (" + i.src + ") » signale une erreur quand " + a.nom + "() répond juste" });
+  }
+  // retour true quand tout est valide (une seule fois par fonction)
+  if (!remplacee && f.retFalse && !f.retTrue && !deja.has("retTrue|" + nomFn)) { deja.add("retTrue|" + nomFn); out.push({ montant: 0.25, texte: nomFn + "() ne retourne pas true quand tout est valide" }); }
+  return out;
+}
+
+/* fonction du fichier dont un test porte sur le champ nommé dans l'exigence */
+function fonctionQuiTeste(code, exigence) {
+  const lib = norm(String(exigence || "").split(/\s*:\s*/)[0]);
+  if (lib.length < 3) return "";
+  for (const nom of Object.keys(fonctions(code))) { const g = analyser(code, nom); if (g && !g.illisible && g.ifs.some((i) => [...i.champs].some((id) => lib.includes(norm(id)) || norm(id).includes(lib.slice(0, 5))))) return nom; }
+  return "";
+}
+module.exports = { analyser, defauts, fonctions, fonctionQuiTeste };

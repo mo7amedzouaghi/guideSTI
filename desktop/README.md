@@ -73,6 +73,14 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.6.0 — logique JavaScript
+
+- Nouveau module `lib/jslogique.js` : chaque fonction est lue dans son arbre syntaxique (lecture tolérante : une ligne fautive est neutralisée, le reste est lu), sans exécution.
+- Pour chaque contrôle de l'énoncé : test présent sur le bon champ, arrêt de la saisie (return false / message), bornes de l'énoncé, bon argument (autonomie(duree) au lieu de autonomie(modele) : −0,5), contrôle utilisé à l'envers (−0,5), return true, « si X() retourne true » testé par l'appelant. Aucun test sur le champ : 0,25 au plus.
+- Fonction renommée (genereDefi, estvalid) ou en-tête sans parenthèses (function estValide{) reconnue ; sinon, plus de crédit pris ailleurs dans le fichier.
+- CSS : body / html / *, nav / menu, a / li tolérés comme sélecteurs équivalents.
+- Testé sur les 29 copies du DC2 : partie JS au niveau de la correction du professeur (écart moyen C.4 0,28 au lieu de 0,57, sans biais).
+
 ### 1.5.9 — fichiers mal nommés
 
 - Fichier mal nommé (scriptt.js, suvi.html, suivie.html, suividuvol.html) : le fichier de même extension au nom le plus proche est corrigé.
