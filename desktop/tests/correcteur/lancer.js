@@ -3,7 +3,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os");
 const COR = require("../../lib/correcteur.js"), E = require("../../lib/enonce.js"), M = require("./mutations.js");
-const TOL = { active: true, max: 5, regles: { A1: 0.25, A2: 0.25, A4: 0.25, A5: 0.25, A6: 0.25, A7: 0.25, A8: 0.25, A9: 0, A10: 0.25, A11: 0.25, B1: 0, B2: 0, C1: 0.25, C2: 0, C3: 0.25, D3: 0.25, D4: 0, H1: 0.25, H2: 0, H4: 0, H5: 0, H6: 0.25, B9: 0, B10: 0 } };
+const TOL = { active: true, max: 5, regles: { A1: 0.25, A2: 0.25, A4: 0.25, A5: 0.25, A6: 0.25, A7: 0.25, A8: 0.25, A9: 0, A10: 0.25, A11: 0.25, B1: 0, B2: 0, C1: 0.25, C2: 0, C3: 0.25, D3: 0.25, D4: 0, A26: 0, H1: 0.25, H2: 0, H4: 0, H5: 0, H6: 0.25, B9: 0, B10: 0 } };
 const REG = { pas: 0.25, arrondi: "proche", parType: true, logique: 0.5, attribut: 0.25 };
 const SUITES = [
   { nom: "DC2 SkyTrack (HTML, CSS, JS)", dossier: "dc2", mutations: M.DC2, filtre: () => true },

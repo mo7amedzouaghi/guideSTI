@@ -11,6 +11,7 @@
 "use strict";
 const acorn = require("acorn");
 
+function levenshtein(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function corps(code, nom) {
@@ -133,6 +134,20 @@ function defauts(code, nomFn, exigence, deja, remplacee) {
   if (!f || f.illisible) return out;
   const t = String(exigence || ""), libelle = t.split(/\s*:\s*/)[0], fns = fonctions(code);
   deja = deja || new Set();
+  // faute de frappe sur un nom de variable : « coed = … » crée une nouvelle variable globale au lieu de modifier code (−0,25 une fois)
+  {
+    const decl = new Set(Object.keys(fns));
+    for (const m of String(code).matchAll(/\b(?:let|var|const)\s+([A-Za-z_$][\w$]*)/g)) decl.add(m[1]);
+    for (const m of String(code).matchAll(/^([A-Za-z_$][\w$]*)\s*=(?!=)/gm)) decl.add(m[1]);
+    for (const d of Object.values(fns)) d.params.forEach((p) => decl.add(p));
+    const ast = parser(f.src || "");
+    if (ast) marcher(ast, (n) => {
+      if (n.type === "AssignmentExpression" && n.left.type === "Identifier" && !decl.has(n.left.name)) {
+        const proche = [...decl].find((d) => d !== n.left.name && d.length > 2 && levenshtein(d.toLowerCase(), n.left.name.toLowerCase()) <= 2);
+        if (proche && !deja.has("TYPO|" + n.left.name)) { deja.add("TYPO|" + n.left.name); out.push({ montant: 0.25, texte: "faute de frappe : « " + n.left.name + " » au lieu de « " + proche + " » (nouvelle variable créée)" }); }
+      }
+    });
+  }
   // « si X() retourne true » : l'appelant teste le résultat de X
   const si = /si\s+([A-Za-z_]\w*)\s*\(\)\s*retourne\s+true/i.exec(t);
   if (si) {

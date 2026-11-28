@@ -64,6 +64,8 @@ const DC2 = [
   ["S15", "largeur des champs en % au lieu de px", 0.25, r("style.css", ".champ { width: 200px; }", ".champ { width: 20%; }")],
   ["S16", "styles du bouton écrits avec la balise input", 0.25, r("style.css", ".bouton { background-color", "input { background-color")],
   ["S17", "règle CSS écrite dans un <style> de la page", 0, plusieurs(r("style.css", "#resultat { font-weight: bold; text-align: center; }\n", ""), r("suivi.html", "</head>", "<style>#resultat { font-weight: bold; text-align: center; }</style>\n</head>"))],
+  ["J24", "variable globale code = \"\" sans let, hors fonction (A26 : accepté)", 0, r("script.js", 'let code = "";', 'code = "";')],
+  ["J25", "faute de frappe coed au lieu de code (nouvelle variable)", 0.25, r("script.js", "    code = code + m.charAt(0);", "    coed = code + m.charAt(0);")],
   ["J14", "indice aléatoire hors limites (Math.round(Math.random()*4))", 0.25, r("script.js", "Math.trunc(Math.random() * 4)", "Math.round(Math.random() * 4)")],
   ["J15", "3 mots tirés au lieu de 4", 0.25, r("script.js", "for (let i = 0; i < 4; i++) {\n    let m", "for (let i = 0; i < 3; i++) {\n    let m")],
   ["J16", ".value oubliée sur un champ", 0.25, r("script.js", 'let pilote = document.getElementById("pilote").value;\n  let modele = document.getElementById("modele").value;\n  let duree = document.getElementById("duree").value;\n  let reponse', 'let pilote = document.getElementById("pilote");\n  let modele = document.getElementById("modele").value;\n  let duree = document.getElementById("duree").value;\n  let reponse')],

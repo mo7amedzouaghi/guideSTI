@@ -265,6 +265,7 @@
     ["C3", "SQL : colonnes dans un autre ordre", "SELECT prenom, nom"],
     ["D3", "Faute de frappe dans un identifiant (id)", "id=\"resulat\" / getElementById(\"resultat\")"],
     ["D4", "Message d'alerte reformulé (affiché au bon moment)", "« Nom obligatoire » au lieu de « Saisir le nom »"],
+    ["A26", "Variable globale sans let / var (hors fonction)", "code = \"\" au lieu de let code = \"\""],
     ["H1", "Classe oubliée sur un champ (une fois par page)", "<input id=\"pilote\"> sans class=\"champ\""],
     ["H2", "Datalist reliée au champ sous un autre id", "list=\"list\" + <datalist id=\"list\"> au lieu de modeles"],
     ["H4", "Iframe nommée autrement mais visée par les liens", "<iframe name=\"aff\"> + <a target=\"aff\">"],
@@ -273,7 +274,7 @@
     ["B9", "Centrage obtenu autrement", "text-align:center sur le conteneur au lieu de margin:0 auto"],
     ["B10", "Pseudo-classe voisine", ".champ:active au lieu de .champ:focus"]
   ];
-  var DEFAUT = { active: true, max: 5, regles: { A1: 0.25, A2: 0.25, A4: 0.25, A5: 0.25, A6: 0.25, A7: 0.25, A8: 0.25, A9: 0, A10: 0.25, A11: 0.25, B1: 0, B2: 0, C1: 0.25, C2: 0, C3: 0.25, D3: 0.25, D4: 0, H1: 0.25, H2: 0, H4: 0, H5: 0, H6: 0.25, B9: 0, B10: 0 } };
+  var DEFAUT = { active: true, max: 5, regles: { A1: 0.25, A2: 0.25, A4: 0.25, A5: 0.25, A6: 0.25, A7: 0.25, A8: 0.25, A9: 0, A10: 0.25, A11: 0.25, B1: 0, B2: 0, C1: 0.25, C2: 0, C3: 0.25, D3: 0.25, D4: 0, A26: 0, H1: 0.25, H2: 0, H4: 0, H5: 0, H6: 0.25, B9: 0, B10: 0 } };
   var PROFIL = null;
   try { C.profilTol().then(function (p) { PROFIL = p; }); } catch (_) {}
   function tol() {

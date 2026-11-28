@@ -73,6 +73,12 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.6.6 — variable globale sans let
+
+- Décision du professeur : `code = ""` écrit hors de toute fonction est accepté (règle A26, 0 par défaut) — sans « use strict », c'est bien une variable globale.
+- Faute de frappe sur un nom de variable (`coed = …` au lieu de `code`) : nouvelle variable créée par erreur → −0,25 une fois.
+- Banc d'essai : 81/81.
+
 ### 1.6.5 — import de dossier corrigé, catalogue de 79 erreurs
 
 - **Correction** : choisir un DOSSIER (travaux, ressources) fermait l'application — fs.cpSync (natif dans Node 22) plante Electron sous Windows. Remplacé partout par une copie en JavaScript (liens symboliques ignorés, fichier verrouillé sauté).

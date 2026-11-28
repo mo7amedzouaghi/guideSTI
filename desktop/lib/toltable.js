@@ -7,7 +7,7 @@ const { REGLES } = require("./tolerance.js");
 
 // règles applicables selon la nature du code vérifié
 const FAMILLES = {
-  js: ["A1", "A2", "A4", "A5", "A6", "A7", "A8", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "C1", "D3", "D4", "D5", "D6", "D7", "D8"],
+  js: ["A1", "A2", "A4", "A5", "A6", "A7", "A8", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "C1", "D3", "D4", "D5", "D6", "D7", "D8", "A26"],
   css: ["A9", "A10", "B1", "B2", "B4", "B6", "B7", "B8", "B9", "B10", "C1"],
   html: ["A8", "B3", "B5", "C1", "D3", "H1", "H2", "H4", "H5", "H6"],
   sql: ["C2", "C3", "C4", "C5", "C6"]
