@@ -73,6 +73,11 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.6.7 — solution équivalente acceptée
+
+- Décision du professeur : toute alternative qui calcule le code est acceptée, même sans la variable globale demandée (règle A27, 0 par défaut). Sans calcul des initiales, le critère reste à 0.
+- Banc d'essai : 83/83.
+
 ### 1.6.6 — variable globale sans let
 
 - Décision du professeur : `code = ""` écrit hors de toute fonction est accepté (règle A26, 0 par défaut) — sans « use strict », c'est bien une variable globale.

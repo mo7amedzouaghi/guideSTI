@@ -34,7 +34,7 @@ const DC2 = [
   ["S09", "* au lieu de body pour la page", 0, r("style.css", "body { font-family", "* { font-family")],
   ["S10", "#ffffff au lieu de white", 0, r("style.css", "header { background-color: #0B2545; color: white;", "header { background-color: #0B2545; color: #ffffff;")],
   // ---------- JS
-  ["J01", "variable globale code absente", 1, r("script.js", 'let code = "";\n', "")],
+  ["J01", "déclaration let code absente, code construit dans genererDefi (A27 : alternative qui calcule le code, acceptée)", 0, r("script.js", 'let code = "";\n', "")],
   ["J02", "autonomie(duree) au lieu de autonomie(modele)", 0.5, r("script.js", "n > autonomie(modele)", "n > autonomie(duree)")],
   ["J03", "return true oublié dans estValide", 0.25, r("script.js", "  return true;\n}", "}")],
   ["J04", "borne 3 remplacée par 5", 0.25, r("script.js", "pilote.length < 3", "pilote.length < 5")],
@@ -66,6 +66,10 @@ const DC2 = [
   ["S17", "règle CSS écrite dans un <style> de la page", 0, plusieurs(r("style.css", "#resultat { font-weight: bold; text-align: center; }\n", ""), r("suivi.html", "</head>", "<style>#resultat { font-weight: bold; text-align: center; }</style>\n</head>"))],
   ["J24", "variable globale code = \"\" sans let, hors fonction (A26 : accepté)", 0, r("script.js", 'let code = "";', 'code = "";')],
   ["J25", "faute de frappe coed au lieu de code (nouvelle variable)", 0.25, r("script.js", "    code = code + m.charAt(0);", "    coed = code + m.charAt(0);")],
+  ["J26", "pas de variable globale : initiales recalculées dans estValide à partir du défi affiché (A27 : accepté)", 0, plusieurs(
+    r("script.js", 'let code = "";\n', ""), r("script.js", '  code = "";\n', ""), r("script.js", "    code = code + m.charAt(0);\n", ""),
+    r("script.js", "  if (reponse.toUpperCase() != code) {", '  let mots = document.getElementById("defi").innerHTML.split(" ");\n  let init = "";\n  for (let i = 0; i < 4; i++) {\n    init = init + mots[i].charAt(0);\n  }\n  if (reponse.toUpperCase() != init) {'))],
+  ["J27", "pas de variable globale et initiales jamais calculées", 1.75, plusieurs(r("script.js", 'let code = "";\n', ""), r("script.js", '  code = "";\n', ""), r("script.js", "    code = code + m.charAt(0);\n", ""), r("script.js", "  if (reponse.toUpperCase() != code) {", "  if (reponse == \"\") {"))],
   ["J14", "indice aléatoire hors limites (Math.round(Math.random()*4))", 0.25, r("script.js", "Math.trunc(Math.random() * 4)", "Math.round(Math.random() * 4)")],
   ["J15", "3 mots tirés au lieu de 4", 0.25, r("script.js", "for (let i = 0; i < 4; i++) {\n    let m", "for (let i = 0; i < 3; i++) {\n    let m")],
   ["J16", ".value oubliée sur un champ", 0.25, r("script.js", 'let pilote = document.getElementById("pilote").value;\n  let modele = document.getElementById("modele").value;\n  let duree = document.getElementById("duree").value;\n  let reponse', 'let pilote = document.getElementById("pilote");\n  let modele = document.getElementById("modele").value;\n  let duree = document.getElementById("duree").value;\n  let reponse')],

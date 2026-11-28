@@ -125,6 +125,7 @@ const REGLES = {
   C5: "SQL : table en trop ou jointure inversée",
   C6: "SQL : COUNT(*) / COUNT(colonne), alias",
   D4: "Message d'alerte reformulé",
+  A27: "Variable demandée absente mais son rôle rempli autrement (initiales recalculées)",
   A26: "Variable globale écrite sans let / var en dehors des fonctions (code = \"\")",
   H1: "Classe oubliée sur un champ (une fois par page)",
   H2: "Datalist reliée au champ sous un autre id",

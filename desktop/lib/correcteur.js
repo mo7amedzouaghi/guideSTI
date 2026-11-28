@@ -636,6 +636,10 @@ async function verifier(c, ctx) {
         // variable globale écrite sans let / var en dehors de toute fonction (code = "") : fonctionne sans « use strict » → règle A26 (0 par défaut)
         const vg = /^\/\^\(let\|var\)\\s\+(\w+)\\b\/m$/.exec(m.m);
         if (vg && !m.test(tout) && new RegExp("^" + vg[1] + "\\s*=(?!=)", "m").test(tout) && regleActive(ctx, "A26")) return { m: m.m, score: 0.5, code: "A26", detail: "variable globale " + vg[1] + " sans let" };
+        // pas de variable globale, mais son rôle est rempli autrement (initiales recalculées à partir du défi) : règle A27 (0 par défaut)
+        if (vg && !m.test(tout) && regleActive(ctx, "A27") && /initiales?|premi[èe]res?\s+lettres?/i.test((ctx.grille || []).filter((g) => new RegExp("\\b" + vg[1] + "\\b").test((g.exigence || "") + " " + (g.critere || ""))).map((g) => (g.exigence || "") + " " + (g.critere || "")).join(" "))
+          && /\.charAt\s*\(\s*0\s*\)|\[\s*0\s*\]|\.substr(?:ing)?\s*\(\s*0\s*,\s*1\s*\)/.test(tout) && /\bfor\s*\(|\bwhile\s*\(|\.split\s*\(/.test(tout))
+          return { m: m.m, score: 0.5, code: "A27", detail: "pas de variable " + vg[1] + " : initiales calculées autrement" };
         // message imposé reformulé : règle D4 (montant de l'étape 2, 0 = toléré)
         if (/^@?[\w$]*:{0,2}\/\(\?:\)/.test(m.m) && regleActive(ctx, "D4")) { const cb = m.portee ? (absentes.has(m.portee) ? (subst[m.portee] ? extraireFonction(tout, subst[m.portee]) || "" : "") : extraireFonction(tout, m.portee) || "") : tout; if (!m.test(cb) && /alert\s*\(|innerHTML\s*=/.test(cb)) return { m: m.m, score: 0.5, code: "D4", detail: "message reformulé" }; }
         const fh = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m);
