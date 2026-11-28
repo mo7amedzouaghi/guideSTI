@@ -51,6 +51,7 @@ const DC2 = [
   ["H17", "feuille de style non liée à index.html", 0.25, r("index.html", '  <link rel="stylesheet" href="style.css">\n', "")],
   ["H18", "script non lié à suivi.html", 0.25, r("suivi.html", '  <script src="script.js"></script>\n', "")],
   ["H19", "lien Accueil sans target", 0.25, r("index.html", '<a href="accueil.html" target="cadre">', '<a href="accueil.html">')],
+  ["H20", "deux liens sans target (décision 3 : −0,25 par target manquant, pas 0)", 0.5, plusieurs(r("index.html", '<a href="accueil.html" target="cadre">', '<a href="accueil.html">'), r("index.html", '<a href="suivi.html" target="cadre">', '<a href="suivi.html">'))],
   ["H20", "iframe affichant suivi.html par défaut", 0.25, r("index.html", '<iframe src="accueil.html"', '<iframe src="suivi.html"')],
   ["H21", "champ durée de type number alors que l'énoncé impose « champ texte »", 0.25, r("suivi.html", '<input type="text" id="duree" class="champ">', '<input type="number" id="duree" class="champ">')],
   ["H22", "bouton Effacer de type button au lieu de reset", 0.25, r("suivi.html", '<input type="reset" value="Effacer" class="bouton">', '<input type="button" value="Effacer" class="bouton">')],

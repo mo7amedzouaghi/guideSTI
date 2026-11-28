@@ -73,6 +73,7 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+- **1.6.8** — Décision 3 : un lien sans target perd −0,25 (pas 0) ; test H20 au banc d'essai.
 ### 1.6.7 — solution équivalente acceptée
 
 - Décision du professeur : toute alternative qui calcule le code est acceptée, même sans la variable globale demandée (règle A27, 0 par défaut). Sans calcul des initiales, le critère reste à 0.
