@@ -863,8 +863,22 @@ function actionPage(a) {
     }
   } catch (e) { return { ok: false, detail: e.message, erreur: true }; }
 }
-async function testerPage(fichierHtml, scenario, opts) {
-  opts = opts || {};
+/* Style calculé (vérification « css » du correcteur) : ouvre la page de l'élève dans une fenêtre cachée et compare
+   le style appliqué à ce que demande l'énoncé (lib/stylecalc.js). */
+async function evaluerStylesPage(fichierHtml, regles, feuilles) {
+  assurerSessionCorrecteur();
+  ressourcesCourantes = null;
+  const w = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { session: sessionCorrecteur, contextIsolation: true, sandbox: true } });
+  w.webContents.on("will-navigate", (e) => e.preventDefault());
+  w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const delai = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  try {
+    await Promise.race([w.loadFile(fichierHtml), delai(8000).then(() => { throw new Error("La page met trop de temps à se charger."); })]);
+    await delai(200);
+    return await w.webContents.executeJavaScript("(" + require("./lib/stylecalc").evaluerStyles.toString() + ")(" + JSON.stringify(regles) + "," + JSON.stringify(feuilles || []) + ")", true);
+  } finally { if (!w.isDestroyed()) w.destroy(); }
+}
+function assurerSessionCorrecteur() {
   if (!sessionCorrecteur) {
     sessionCorrecteur = require("electron").session.fromPartition("sti-correcteur");
     sessionCorrecteur.webRequest.onBeforeRequest((d, cb) => {
@@ -874,6 +888,10 @@ async function testerPage(fichierHtml, scenario, opts) {
       cb(r ? { redirectURL: pathToFileURL(r).toString() } : {});
     });
   }
+}
+async function testerPage(fichierHtml, scenario, opts) {
+  opts = opts || {};
+  assurerSessionCorrecteur();
   ressourcesCourantes = opts.ressources && fs.existsSync(opts.ressources) ? { dossier: opts.ressources, page: path.dirname(fichierHtml) } : null;
   const w = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { session: sessionCorrecteur, preload: path.join(__dirname, "lib", "sonde.js"), contextIsolation: false, sandbox: true, nodeIntegration: false, devTools: false } });
   w.webContents.on("will-navigate", (e) => e.preventDefault());
@@ -1001,7 +1019,7 @@ ipcMain.handle("cor:joindre", async (e, id, type) => {
    auto      : grille vide → grille proposée ; grille officielle importée (critères manuels) → vérifications ajoutées ;
    remplacer : la grille proposée remplace la grille actuelle ;
    completer : les critères « manuel » reçoivent les vérifications trouvées pour la même question. */
-async function proposerGrille(devoir, mode) {
+async function proposerGrille(devoir, mode, sur) {
   const ENO = require("./lib/enonce");
   if (!devoir.enonce) throw new Error("Joignez d'abord l'énoncé du devoir.");
   const dd = dossierDevoir(devoir.id), cache = path.join(dd, "enonce.txt");
@@ -1014,7 +1032,7 @@ async function proposerGrille(devoir, mode) {
     return devoir;
   }
   let p;
-  try { p = ENO.analyser(texte); } catch (e) { devoir.proposition = { erreur: e.message, date: new Date().toISOString() }; return devoir; }
+  try { p = ENO.analyser(texte, { sur: sur === 40 ? 40 : sur === 20 ? 20 : 0 }); } catch (e) { devoir.proposition = { erreur: e.message, date: new Date().toISOString() }; return devoir; }
   const estVide = !devoir.grille || !devoir.grille.length;
   const toutManuel = !estVide && devoir.grille.every((c) => c.verif === "manuel");
   let applique = "";
@@ -1023,13 +1041,24 @@ async function proposerGrille(devoir, mode) {
   } else if (mode === "completer" || (mode === "auto" && toutManuel)) {
     const n = ENO.fusionner(devoir.grille, p); applique = n + " critère(s) complété(s)";
   }
-  devoir.proposition = { remarques: p.remarques, source: p.source, total: p.total, criteres: p.criteres.length, applique, date: new Date().toISOString() };
+  devoir.proposition = { remarques: p.remarques, source: p.source, total: p.total, sur: p.sur, globale: p.grilleGlobale, criteres: p.criteres.length, applique, date: new Date().toISOString() };
   return devoir;
 }
-ipcMain.handle("cor:proposer", async (e, id, mode) => {
+/* Étape 2 : tableau de tolérance par critère (solution attendue + règles applicables), profil de tolérance de l'enseignant */
+ipcMain.handle("cor:tolTable", async (e, id, grille) => {
+  exigerProf();
+  return require("./lib/toltable").tableau(Array.isArray(grille) ? grille : lireDevoir(id).grille);
+});
+const fichierProfilTol = () => path.join(app.getPath("userData"), "profil-tolerance.json");
+ipcMain.handle("cor:profilTol", async (e, nouveau) => {
+  exigerProf();
+  if (nouveau && typeof nouveau === "object") { fs.mkdirSync(path.dirname(fichierProfilTol()), { recursive: true }); fs.writeFileSync(fichierProfilTol(), JSON.stringify(nouveau)); return nouveau; }
+  try { return JSON.parse(fs.readFileSync(fichierProfilTol(), "utf8")); } catch (_) { return null; }
+});
+ipcMain.handle("cor:proposer", async (e, id, mode, sur) => {
   exigerProf();
   const devoir = lireDevoir(id);
-  await proposerGrille(devoir, mode || "remplacer");
+  await proposerGrille(devoir, mode || "remplacer", Number(sur) || 0);
   if (devoir.proposition && devoir.proposition.erreur) throw new Error(devoir.proposition.erreur);
   ecrireDevoir(id, devoir);
   return lireDevoir(id);
@@ -1089,6 +1118,14 @@ ipcMain.handle("cor:corriger", async (e, id, o) => {
     try { const r = await testerPage(path.join(fusion, op.page), s, Object.assign({}, op, { ressources: ressources.dossier })); r.complets = complets.filter((x) => !/\.(png|jpe?g|gif|svg|webp|ico|bmp|mp3|mp4|wav|ogg|webm)$/i.test(x)); return r; }
     finally { fs.rmSync(fusion, { recursive: true, force: true }); }
   };
+  const styleCalcule = async (racine, page, regles, feuilles) => {
+    if (!ressources) return evaluerStylesPage(path.join(racine, page), regles, feuilles);
+    const fusion = path.join(os.tmpdir(), "sti-fusion", propre(id) + "-" + crypto.randomBytes(4).toString("hex"));
+    fs.cpSync(ressources.dossier, fusion, { recursive: true });
+    if (fs.existsSync(racine)) fs.cpSync(racine, fusion, { recursive: true, force: true });
+    try { return await evaluerStylesPage(path.join(fusion, page), regles, feuilles); }
+    finally { fs.rmSync(fusion, { recursive: true, force: true }); }
+  };
   let fait = 0;
   for (const el of liste) {
     const base = path.join(dd, el.dossier), fichiers = COR.fichiersEleve(base, el.isoles);
@@ -1099,7 +1136,7 @@ ipcMain.handle("cor:corriger", async (e, id, o) => {
     const reparer = () => repare || (repare = { dossier: path.join(os.tmpdir(), "sti-repare", propre(id), el.id), rep: null }, repare.rep = require("./lib/tolerance").reparerProjet(base, repare.dossier, tolerance.regles || {}), repare);
     for (const c of devoir.grille) {
       if (res[c.id] && res[c.id].modifie && !o.ecraser) continue;            // note saisie par l'enseignant conservée
-      try { res[c.id] = await COR.verifier(c, { base, fichiers, ressources, niveau: devoir.niveau, verificateur: verif, SQL, refSql, testerPage: testerAvecRessources, tolerance, reglages, difficulte: !!el.difficulte, reparer, penalisees, cumul, grille: devoir.grille, memo }); }
+      try { res[c.id] = await COR.verifier(c, { base, fichiers, ressources, niveau: devoir.niveau, verificateur: verif, SQL, refSql, testerPage: testerAvecRessources, styleCalcule, tolerance, reglages, difficulte: !!el.difficulte, reparer, penalisees, cumul, grille: devoir.grille, memo }); }
       catch (err) { res[c.id] = { points: null, justif: "Vérification impossible (" + err.message + ") : à noter à la main", auto: false }; }
     }
     fait++;

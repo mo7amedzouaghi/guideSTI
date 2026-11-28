@@ -11,6 +11,9 @@ const { unzipSync } = require("fflate");
 const ExcelJS = require("exceljs");
 const STISQL = require("../app/modules/sqlmoteur.js");
 const TOL = require("./tolerance.js");
+const STYLECALC = require("./stylecalc.js");
+const CSSCODE = require("./csscode.js");
+const HTMLCODE = require("./htmlcode.js");
 // réglages par défaut de la correction tolérante (modifiables pour chaque devoir)
 // règles validées par l'enseignant : code → points retirés (case cochée = −0,25 ; décochée = 0, erreur tolérée sans pénalité).
 // Une erreur n'est pénalisée qu'une fois par élève, même si elle touche plusieurs critères.
@@ -79,7 +82,7 @@ function sansCommentaires(t, f) {
 }
 
 const EXT_CODE = /\.(html?|css|js|php|sql|txt)$/i;
-const VERIFS = ["manuel", "fichier", "contient", "absent", "conforme", "page", "sql"];
+const VERIFS = ["manuel", "fichier", "contient", "absent", "conforme", "page", "sql", "css", "html"];
 
 /* ================================================================ archives */
 function ecrireSur(base, rel, contenu) {
@@ -203,6 +206,8 @@ function normVerif(v) {
   if (/^conf|^annexe/.test(s)) return "conforme";
   if (/^page|^scen|^test/.test(s)) return "page";
   if (/^sql|^requ/.test(s)) return "sql";
+  if (/^css|^regle css/.test(s)) return "css";
+  if (/^html|^element/.test(s)) return "html";
   return "manuel";
 }
 function nombre(v) {
@@ -372,9 +377,10 @@ function decouperMotifs(param) {
   while (i < s.length) {
     while (i < s.length && /[\s|]/.test(s[i]) && !(s[i] === "|" && s[i + 1] === "|")) i++;
     if (i >= s.length) break;
-    if (s[i] === "/") {
-      // expression régulière : jusqu'au « / » non échappé suivi des options puis d'un séparateur ou de la fin
-      let j = i + 1;
+    const pre = /^@[A-Za-z_$][\w$]*::/.exec(s.slice(i)), d0 = pre ? pre[0].length : 0;
+    if (s[i + d0] === "/") {
+      // expression régulière (éventuellement précédée de « @fonction:: ») : jusqu'au « / » non échappé suivi des options puis d'un séparateur ou de la fin
+      let j = i + d0 + 1;
       for (; j < s.length; j++) if (s[j] === "/" && s[j - 1] !== "\\" && /^[a-z]*\s*(\||\n|$)/.test(s.slice(j + 1)) && s.slice(j + 1, j + 3) !== "||") break;
       if (j < s.length) { const fl = /^[a-z]*/.exec(s.slice(j + 1))[0]; out.push(s.slice(i, j + 1 + fl.length)); i = j + 1 + fl.length; continue; }
     }
@@ -384,8 +390,30 @@ function decouperMotifs(param) {
   }
   return out.filter(Boolean);
 }
+/* Corps d'une fonction JS repéré par son nom, même si le reste du fichier est cassé (accolade manquante ailleurs…) */
+function extraireFonction(code, nom) {
+  const esc = String(nom).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = new RegExp("(?:function\\s+" + esc + "\\s*\\(|(?:const|let|var)\\s+" + esc + "\\s*=\\s*(?:function|\\([^)]*\\)\\s*=>))", "i").exec(code);
+  if (!m) return null;
+  const i = code.indexOf("{", m.index);
+  if (i < 0) return code.slice(m.index);
+  let niv = 0, q = "";
+  for (let k = i; k < code.length; k++) {
+    const ch = code[k];
+    if (q) { if (ch === "\\") k++; else if (ch === q) q = ""; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") q = ch;
+    else if (ch === "{") niv++;
+    else if (ch === "}") { niv--; if (niv === 0) return code.slice(m.index, k + 1); }
+  }
+  const suite = code.slice(i).search(/\nfunction\s+\w+\s*\(/);          // accolade jamais fermée : jusqu'à la fonction suivante
+  return suite > 0 ? code.slice(m.index, i + suite) : code.slice(m.index);
+}
+/* motif à portée limitée « @nomFonction::motif » : cherché seulement dans cette fonction */
 function motifs(param) {
-  return decouperMotifs(param).map((m) => {
+  return decouperMotifs(param).map((m0) => {
+    const sc = /^@([A-Za-z_$][\w$]*)::(.+)$/s.exec(m0);
+    if (sc) { const b = motifs(sc[2])[0]; return { m: m0, portee: sc[1], m2: sc[2], test: (t) => { const f = extraireFonction(t, sc[1]); return f !== null && b.test(f); } }; }
+    const m = m0;
     const r = /^\/(.+)\/([a-z]*)$/.exec(m);
     if (r) { try { const re = new RegExp(r[1], r[2].includes("i") ? r[2] : r[2] + "i"); return { m, test: (t) => re.test(t) }; } catch (e) { /* motif littéral */ } }
     const bas = m.toLowerCase();
@@ -501,10 +529,16 @@ function affecterSql(ctx) {
   return aff;
 }
 
+/* Style calculé de toutes les règles CSS de la grille, une seule fois par élève et par page */
 /* contexte : { base (dossier de l'élève), fichiers, niveau, SQL, refSql (base de référence), testerPage, tolerance, reglages, difficulte } */
 async function verifier(c, ctx) {
   const pts = Number(c.points) || 0, R = reglages(ctx);
   if (!ctx.grille) { ctx.grille = [c]; ctx.memo = {}; }      // appel isolé (tests) : pas d'affectation d'ensemble
+  // tolérance propre à ce critère (tableau de tolérance, étape 2) : écarts par rapport aux règles générales du devoir
+  //   c.tolerance = { regles: { A4: 0.25, A5: null } } → A4 pénalisée 0,25, A5 désactivée, les autres règles inchangées
+  if (c.tolerance && c.tolerance.regles && ctx.tolerance && !ctx.__critere) {
+    ctx = Object.assign({}, ctx, { __critere: true, tolerance: Object.assign({}, ctx.tolerance, { regles: Object.assign({}, ctx.tolerance.regles, c.tolerance.regles) }) });
+  }
   const res = (obtenu, justif) => ({ points: arrondi(Math.max(0, Math.min(pts, arrondiPas(obtenu, R)))), justif, auto: true });
   const code = (f) => EXT_CODE.test(f);
   switch (c.verif) {
@@ -527,7 +561,8 @@ async function verifier(c, ctx) {
       }
       // tolérant : espaces, guillemets et casse ignorés ; nom mal orthographié = crédit avec pénalité
       const r = mo.map((m) => {
-        const x = Object.assign({ m: m.m }, TOL.chercherMotif(m.m, tout, c.verif === "contient" && regleActive(ctx, "C1") ? 0.5 : 0));
+        const cible = m.portee ? extraireFonction(tout, m.portee) || "" : tout;
+        const x = Object.assign({ m: m.m }, TOL.chercherMotif(m.portee ? m.m2 : m.m, cible, c.verif === "contient" && regleActive(ctx, "C1") ? 0.5 : 0));
         // B4 : même valeur écrite autrement (red / #ff0000, bold / 700)
         if (!x.score && c.verif === "contient" && regleActive(ctx, "B4")) {
           const eq = TOL.valeursEquivalentes(m.m).find((e) => TOL.chercherMotif(e, tout, 0).score === 1);
@@ -587,6 +622,49 @@ async function verifier(c, ctx) {
       if (!liste.length) { const o = res(pts - d.retrait, "Conforme à l'annexe (" + ctx.niveau + "ème)" + note); if (d.retrait) o.revoir = true; return o; }
       const o = res(pts - d.retrait, liste.length + " type(s) d'écart : " + liste.slice(0, 3).map((x) => x.texte).join(" ; ") + (liste.length > 3 ? " ; …" : "") + note);
       o.revoir = true;
+      return o;
+    }
+    case "css": {
+      // lecture du CODE (pas de l'aperçu) : points du critère − 0,25 par erreur (sélecteur ou propriété : valeur)
+      const regles = STYLECALC.parserRegles(c.param);
+      if (!regles.length) return { points: null, justif: "Règles CSS vides dans la grille : à compléter (ou noter à la main)", auto: false };
+      const mm = ctx.memo || (ctx.memo = {});
+      if (!mm.cssCode) {
+        const lus = [];
+        for (const f of ctx.fichiers) if (/\.(css|html?)$/i.test(f)) { try { lus.push({ html: /\.html?$/i.test(f), texte: fs.readFileSync(path.join(ctx.base, f), "utf8") }); } catch (e) {} }
+        mm.cssCode = CSSCODE.lireSources(lus);
+      }
+      const vus = CSSCODE.evaluer(regles, mm.cssCode);
+      const approx = vus.map((x, i) => ({ x, r: regles[i] })).filter((o) => o.x.sel === "approx").map((o) => ({ code: "D3", cle: "D3|" + o.x.approx, texte: o.x.detail }));
+      const d = approx.length ? deduire(ctx, approx, 0.25) : { retrait: 0 };
+      // −0,25 par erreur (sélecteur absent, propriété : valeur fausse ou absente), jamais de fraction de quart de point
+      const selAbsents = new Set(vus.map((x, i) => (x.sel === "absent" ? regles[i].sel : null)).filter(Boolean));
+      const erreurs = selAbsents.size + vus.filter((x) => x.decl !== "ok").length;
+      const obtenu = pts - 0.25 * erreurs;
+      const nSel = vus.filter((x) => x.sel !== "absent").length, nDecl = vus.filter((x) => x.decl === "ok").length, n = regles.length;
+      const pb = vus.filter((x) => x.sel === "absent" || x.decl !== "ok").map((x) => x.detail).filter(Boolean);
+      const o = res(obtenu - d.retrait, "Sélecteur " + nSel + "/" + n + " · propriété:valeur " + nDecl + "/" + n + (pb.length ? " — " + pb.slice(0, 3).join(" ; ") : "") + (vus.some((x) => x.sel === "tolere") && !pb.length ? " (sélecteur contextuel toléré)" : ""));
+      if (approx.length || vus.some((x) => x.sel === "absent")) o.revoir = true;
+      return o;
+    }
+    case "html": {
+      // lecture du CODE : chaque élément attendu est cherché dans l'arbre de la page ; −0,25 par erreur
+      const lignes = String(c.param || "").split(/\n/).map((x) => x.trim()).filter(Boolean);
+      if (!lignes.length) return { points: null, justif: "Règles HTML vides dans la grille : à compléter (ou noter à la main)", auto: false };
+      const pages = trouver(ctx.fichiers, c.fichier, (f) => /\.html?$/i.test(f));
+      if (!pages.length) return res(0, "Page « " + (c.fichier || "?") + " » absente");
+      let meilleur = null;
+      for (const p of pages) {
+        let h = ""; try { h = fs.readFileSync(path.join(ctx.base, p), "utf8"); } catch (e) { continue; }
+        const v = HTMLCODE.evaluer(lignes, h), e = v.reduce((a, x) => a + (x.erreurs || 0), 0);
+        if (!meilleur || e < meilleur.e) meilleur = { v, e, p };
+      }
+      if (!meilleur) return res(0, "Page illisible");
+      const approx = meilleur.v.filter((x) => x.etat === "approx").map((x) => ({ code: "D3", cle: "D3|" + x.approx, texte: x.detail }));
+      const d = approx.length ? deduire(ctx, approx, 0.25) : { retrait: 0 };
+      const pb = meilleur.v.filter((x) => x.etat !== "ok" && x.detail).map((x) => x.detail);
+      const o = res(pts - 0.25 * meilleur.e - d.retrait, pb.length ? meilleur.e + " erreur(s) dans " + meilleur.p + " — " + pb.slice(0, 3).join(" ; ") : "Conforme (" + meilleur.p + ")");
+      if (approx.length || meilleur.v.some((x) => x.etat === "absent")) o.revoir = true;
       return o;
     }
     case "page": {
@@ -765,6 +843,26 @@ async function exporterExcel(fichier, devoir, criteres, eleves, resultats) {
     for (let k = 3; k <= colNote; k++) row.getCell(k).value = { formula: "ROUND(AVERAGE(" + lettre(k - 1) + "5:" + lettre(k - 1) + (rMoy - 1) + "),2)" };
     row.font = { bold: true }; row.eachCell((c, k) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE9EEF8" } }; if (k > 2) { c.alignment = { horizontal: "center" }; c.numFmt = "0.00"; } });
   }
+
+  /* --- Observations : une ligne par élève et par question (note, maximum, ce qui a fait perdre des points) */
+  const observation = (e, q) => {
+    const manque = q.criteres.map((c) => ({ c, r: (resultats[e.id] || {})[c.id] || {}, v: pt(e, c) })).filter((o) => o.v === null || o.v < Number(o.c.points));
+    if (!manque.length) return "Complet";
+    return manque.map((o) => "• " + String(o.c.critere).replace(/\s+/g, " ").slice(0, 90) + " (" + (o.v === null ? "?" : o.v) + "/" + o.c.points + ")" + (o.r.justif ? " : " + o.r.justif : o.v === null ? " : à noter à la main" : "")).join("\n");
+  };
+  questions.forEach((q) => { q.obs = eleves.map((e) => observation(e, q)); });
+  const wob = wb.addWorksheet("Observations", { views: [{ state: "frozen", ySplit: 1 }] });
+  wob.columns = [{ header: "Élève", width: 28 }, { header: "Question", width: 14 }, { header: "Note", width: 8 }, { header: "Sur", width: 7 }, { header: "Observation", width: 110 }];
+  stylerEntete(wob.getRow(1));
+  eleves.forEach((e, i) => questions.forEach((q) => {
+    const v = arrondi(q.criteres.reduce((a, c) => a + (pt(e, c) || 0), 0));
+    const row = wob.addRow([e.nom, q.nom, v, arrondi(q.max), q.obs[i]]);
+    row.alignment = { vertical: "top", wrapText: true };
+    row.getCell(3).fill = { type: "pattern", pattern: "solid", fgColor: { argb: v >= q.max ? "FFE7F5EC" : v === 0 ? "FFFDECEC" : "FFFFF6D6" } };
+  }));
+  wob.autoFilter = { from: "A1", to: "E1" };
+  // la même observation en commentaire sur la cellule de la question dans « Notes »
+  eleves.forEach((e, i) => questions.forEach((q, j) => { if (q.obs[i] !== "Complet") ws.getCell(5 + i, 3 + j).note = q.obs[i]; }));
 
   /* --- Grille détaillée : une colonne par critère, groupées par question */
   const wd = wb.addWorksheet("Grille détaillée", { views: [{ state: "frozen", xSplit: 2, ySplit: 3 }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1 } });

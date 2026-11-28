@@ -1,0 +1,30 @@
+/* Exigences HTML écrites en français → règles typées pour lib/htmlcode.js (une règle par ligne). */
+"use strict";
+const PARENTS = [[/\b(?:l['’]\s*)?(?:ent[êe]te|en-t[êe]te)\s+contient/i, "header"], [/\bmenu\s+contient/i, "nav"], [/\bpied de page\s+contient/i, "footer"], [/\bsection\s+contient/i, "section"], [/\bformulaire\s+contient/i, "form"]];
+const TYPES = { texte: "text", nombre: "number", "mot de passe": "password", date: "date", email: "email", "adresse mail": "email" };
+const ENLIGNE = "span|output|em|strong|b|i|small|label|mark";
+
+function regles(txt) {
+  const t = String(txt || "").replace(/\s+/g, " "), r = [];
+  const parent = (PARENTS.find((p) => p[0].test(t)) || [])[1], P = (s) => (parent ? parent + " > " : "") + s;
+  let m;
+  if (/\btitre\b/i.test(t) && (m = /(?:titre|intitul[ée])\s*«\s*([^»]+)»/i.exec(t)) && /\bpage\b/i.test(t) && !/niveau/i.test(t)) r.push("title ~ " + m[1]);
+  for (const x of t.matchAll(/titre de niveau\s+(\d)\s*«\s*([^»]+)»/gi)) r.push(P("h" + x[1]) + " ~ " + x[2]);
+  if ((m = /relier la page aux fichiers\s+([\w.-]+\.css)\s+et\s+([\w.-]+\.js)/i.exec(t))) r.push("link[href=" + m[1] + "]", "script[src=" + m[2] + "]");
+  else for (const x of t.matchAll(/\b([\w.-]+\.css)\b/gi)) if (/relier|lier|feuille/i.test(t)) r.push("link[href=" + x[1] + "]");
+  if (/balises s[ée]mantiques/i.test(t)) { if (/ent[êe]te|header/i.test(t)) r.push("header"); if (/menu|navigation/i.test(t)) r.push("nav"); if (/section/i.test(t)) r.push("section"); if (/pied de page/i.test(t)) r.push("footer"); }
+  if ((m = /image\s*«\s*([^»]+)»(?:\s+d['’]identifiant\s+([\w-]+))?/i.exec(t))) r.push(P("img" + (m[2] ? "#" + m[2] : "") + "[src=" + m[1] + "]"));
+  for (const x of t.matchAll(/paragraphe\s*«\s*([^»]+)»/gi)) r.push(P("p") + " ~ " + x[1].replace(/[\s\-–:]+$/, ""));
+  for (const x of t.matchAll(/paragraphe vide d['’]identifiant\s+([\w-]+)/gi)) r.push("p#" + x[1] + " ~ ");
+  for (const x of t.matchAll(/[ée]l[ée]ment en ligne vide d['’]identifiant\s+([\w-]+)/gi)) r.push(P("" + ENLIGNE + "#" + x[1]) + " ~ ");
+  if ((m = /iframe d['’]identifiant et de nom\s+([\w-]+)/i.exec(t))) r.push(P("iframe#" + m[1] + "[name=" + m[1] + "]"));
+  else if ((m = /iframe d['’]identifiant\s+([\w-]+)/i.exec(t))) r.push(P("iframe#" + m[1]));
+  if (/\bun formulaire\b/i.test(t)) r.push("form");
+  if ((m = /champ\s+(texte|nombre|mot de passe|date|email|adresse mail)\b[^;]*?\bid\s*:\s*([\w-]+)\s*;?\s*(?:classe\s*:\s*([\w-]+))?/i.exec(t))) r.push("input#" + m[2] + (m[3] ? "." + m[3] : "") + "[type=" + TYPES[m[1].toLowerCase()] + "]");
+  if ((m = /liste de suggestions d['’]identifiant\s+([\w-]+)/i.exec(t))) r.push("input[list=" + m[1] + "]", "datalist#" + m[1]);
+  for (const x of t.matchAll(/«\s*([^»]+)»\s+qui\s+appelle\s+la\s+fonction\s+([A-Za-z_]\w*)\s*\(\)/gi)) r.push("button|input ~ " + x[1] + " ~ onclick*=" + x[2] + "(");
+  for (const x of t.matchAll(/«\s*([^»]+)»\s+qui\s+affiche\s+la\s+page\s+([\w.-]+\.html?)/gi)) r.push("a[href=" + x[2] + "] ~ " + x[1]);
+  // forme « sel ~ texte ~ onclick*=f( » : le 2e « ~ » devient un attribut
+  return r.map((l) => { const p = l.split(" ~ "); return p.length === 3 ? p[0] + (/^[\w|]+$/.test(p[0]) ? "" : "") + "[" + p[2].replace("*=", "*=") + "] ~ " + p[1] : l; }).map((l) => l.replace(/^button\|input(\[[^\]]*\]) ~/, "button|input$1 ~")).map((l) => l.replace(/\[onclick\*=([^\]]*)\]/, "[onclick*=$1]"));
+}
+module.exports = { regles };

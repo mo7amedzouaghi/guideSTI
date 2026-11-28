@@ -73,6 +73,13 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.5.5 — correcteur idéalisé
+
+- **Étape 1 · barème détaillé** : le devoir et sa grille globale (tableau final) sont analysés ; l'outil propose un barème détaillé **sur 20 ou sur 40** au choix. Questions A.1 / B.2…, pages à créer, exigences découpées au quart de point.
+- **Étape 2 · tolérance** : tableau par question (solution préparée modifiable, règles de tolérance à cocher) construit sur le même catalogue pour tous les devoirs ; profil de tolérance réutilisable.
+- **Étape 3 · correction du CODE** (pas de l'aperçu) : CSS = sélecteur (`header h1` toléré pour `h1`) + propriété : valeur reconnue écrite autrement ; HTML = élément retrouvé dans l'arbre de la page (balise, id, classe, attributs, parent, texte) ; JS = motifs cherchés dans la fonction de la question. **−0,25 par erreur** ; chaque règle CSS vaut au moins 0,5.
+- **Export Excel** : nouvelle feuille « Observations » (note + observation par question et par élève) et commentaire sur chaque cellule de question.
+
 ### 1.5.4 — annexe 2026
 
 - **Grille proposée depuis l'énoncé** : nouvelles propriétés reconnues dans le sujet — `clear` (arrêter le flottement), `display: flex`, `visibility`, `position: sticky`, `overflow`, `background-position` / `background-size` / `background-repeat`, `list-style-position`, `table-layout`, `filter`.

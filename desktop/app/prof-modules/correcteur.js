@@ -4,7 +4,7 @@
   var D = window.stiDesktop, S = window.STI, E = window.STIEditeur, esc = S.esc, C = D.cor;
   var $ = function (id) { return document.getElementById(id); };
   var vue = $("vue"), dev = null, onglet = S.lire("sti-cor-onglet") || "fichiers", detail = null;
-  var VERIFS = [["manuel", "Manuel"], ["fichier", "Fichier présent"], ["contient", "Contient"], ["absent", "Absent (interdit)"], ["conforme", "Conforme à l'annexe"], ["page", "Test de page"], ["sql", "Requête SQL"]];
+  var VERIFS = [["manuel", "Manuel"], ["fichier", "Fichier présent"], ["contient", "Contient"], ["absent", "Absent (interdit)"], ["conforme", "Conforme à l'annexe"], ["page", "Test de page"], ["sql", "Requête SQL"], ["css", "Style CSS (rendu)"]];
   var AIDE = {
     manuel: "Aucune vérification : vous saisissez les points.",
     fichier: "Fichier : nom exact ou motif (*.css).",
@@ -12,7 +12,9 @@
     absent: "Paramètre : motifs interdits séparés par « | ».",
     conforme: "Fichier : motif (*.html, *.css…) ; niveau du devoir.",
     page: "Paramètre : scénario (saisir #id = … ; cliquer … ; texte #id contient …).",
-    sql: "Paramètre : requête attendue ; l'élève étiquette sa requête « -- Q3 »."
+    sql: "Paramètre : requête attendue ; l'élève étiquette sa requête « -- Q3 ».",
+    html: "Paramètre : une règle par ligne « [parent >] balise#id.classe[attribut=valeur] ~ texte » (ex. header > img#logo[src=logo.png]). Contrôlé sur le CODE de la page : −0,25 par erreur (élément absent, id/classe/attribut faux, texte différent).",
+    css: "Paramètre : une règle par ligne « sélecteur | propriété: valeur » (ex. #logo | width: 60px). Contrôlé sur le CODE : −0,25 par erreur : sélecteur (« header h1 » toléré pour « h1 ») ou propriété : valeur (red / #f00, padding 6px 20px / 6px 20px 6px 20px reconnus égaux)."
   };
   function n2(x) { return x === null || x === undefined || x === "" ? "" : String(Math.round(Number(x) * 100) / 100).replace(".", ","); }
   function num(v) { var x = Number(String(v).replace(",", ".")); return isFinite(x) ? x : 0; }
@@ -97,14 +99,16 @@
     else S.toast("Énoncé analysé. Votre grille est conservée (« Proposer la grille » pour la remplacer).", "ok");
   }
   async function proposer() {
-    var mode = "remplacer";
-    if (dev.grille.length) {
-      var v = await S.dialogue({ titre: "Grille proposée à partir de l'énoncé", valider: "Appliquer", champs: [{ id: "mode", label: "Votre grille actuelle", type: "select", valeur: dev.grille.every(function (c) { return c.verif === "manuel"; }) ? "completer" : "remplacer",
-        options: [["remplacer", "Remplacer par la grille proposée (notes effacées)"], ["completer", "Garder mon barème, ajouter les vérifications aux critères manuels"]] }] });
-      if (!v) return;
-      mode = v.mode;
-    }
-    dev = await C.proposer(dev.id, mode);
+    var mode = "remplacer", champs = [];
+    if (dev.grille.length) champs.push({ id: "mode", label: "Votre grille actuelle", type: "select", valeur: dev.grille.every(function (c) { return c.verif === "manuel"; }) ? "completer" : "remplacer",
+      options: [["remplacer", "Remplacer par le barème détaillé proposé (notes effacées)"], ["completer", "Garder mon barème, ajouter les vérifications aux critères manuels"]] });
+    champs.push({ id: "sur", label: "Barème détaillé sur", type: "select", valeur: S.lire("sti-cor-sur") || "20",
+      options: [["20", "20 points (la grille globale de l'énoncé est détaillée par critère)"], ["40", "40 points (critères plus fins, au quart de point)"]] });
+    var v = await S.dialogue({ titre: "Barème détaillé proposé à partir de l'énoncé", valider: "Proposer", champs: champs });
+    if (!v) return;
+    if (v.mode) mode = v.mode;
+    S.ecrire("sti-cor-sur", v.sur);
+    dev = await C.proposer(dev.id, mode, Number(v.sur));
     rendre(); liste(); annoncerProposition();
   }
 
@@ -178,9 +182,9 @@
       '<div class="rangee" style="margin-top:12px"><button type="button" class="btn sec" id="g-ajout">＋ Ajouter un critère</button><button type="button" class="btn" id="g-sauver">✔ Enregistrer la grille</button>' +
       '<button type="button" class="btn sec" id="g-xlsx">⇩ Exporter la grille (Excel)</button><button type="button" class="btn sec" id="g-import">⇧ Importer une grille</button>' +
       (dev.enonce ? '<button type="button" class="btn sec" id="g-proposer">↻ Proposer depuis l\'énoncé</button>' : "") + "</div></div>" +
-      carteReglages() + carteTolerance();
+      carteToleranceQ() + carteReglages() + carteTolerance();
     $("corps").innerHTML = h;
-    brancherTolerance(); brancherReglages();
+    brancherTolerance(); brancherReglages(); brancherToleranceQ();
     if ($("g-proposer")) $("g-proposer").addEventListener("click", async function () { try { await proposer(); } catch (err) { S.toast(S.msg(err), "ko"); } });
     function ligne(c) {
       return '<tr data-id="' + esc(c.id) + '"><td><input type="text" data-k="question" value="' + esc(c.question) + '"></td><td><textarea rows="2" data-k="critere">' + esc(c.critere) + '</textarea></td>' +
@@ -263,8 +267,10 @@
     ["D4", "Message d'alerte reformulé (affiché au bon moment)", "« Nom obligatoire » au lieu de « Saisir le nom »"]
   ];
   var DEFAUT = { active: true, max: 5, regles: { A1: 0.25, A2: 0.25, A4: 0.25, A5: 0.25, A6: 0.25, A7: 0.25, A8: 0.25, A9: 0, A10: 0.25, A11: 0.25, B1: 0, B2: 0, C1: 0.25, C2: 0, C3: 0.25, D3: 0.25, D4: 0 } };
+  var PROFIL = null;
+  try { C.profilTol().then(function (p) { PROFIL = p; }); } catch (_) {}
   function tol() {
-    var t = dev.tolerance;
+    var t = dev.tolerance || (PROFIL && PROFIL.regles ? PROFIL : null);
     // règles ajoutées depuis le réglage de ce devoir : valeur par défaut
     if (t && t.regles) { var connues = t.connues || Object.keys(t.regles); Object.keys(DEFAUT.regles).forEach(function (k) { if (connues.indexOf(k) < 0 && !(k in t.regles)) { t = JSON.parse(JSON.stringify(t)); t.regles[k] = DEFAUT.regles[k]; } }); }
     return t && t.regles ? t : { active: !t || t.active !== false, max: DEFAUT.max, regles: Object.assign({}, DEFAUT.regles) }; }
@@ -274,6 +280,7 @@
       '<p class="m-aide">Pour chaque règle cochée, l\'application répare une copie du travail, rejoue le test et retire le montant choisi, une seule fois par type d\'erreur sur la copie, même si l\'erreur se répète ou touche plusieurs critères. Les critères concernés sont marqués « à revoir ». Une erreur de logique n\'est jamais réparée.</p>' +
       '<div class="rangee" style="margin-bottom:10px"><label><input type="checkbox" id="t-active"' + (t.active ? " checked" : "") + '> Correction tolérante activée</label>' +
       '<label>Erreurs réparées au plus par page <select id="t-max">' + [1, 2, 3, 5, 8].map(function (n) { return '<option' + (n === Number(t.max) ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select></label>" +
+      '<label title="Les prochains devoirs partiront de ces règles : même traitement dans tous vos devoirs"><input type="checkbox" id="t-profil" checked> Garder ces règles pour mes prochains devoirs</label>' +
       '<button type="button" class="btn sec" id="t-defaut">Revenir aux règles validées</button></div>' +
       '<table class="t" style="--c:var(--n4)"><thead><tr><th style="width:60px">Règle</th><th>Erreur de l\'élève</th><th>Exemple</th><th style="width:70px">Appliquer</th><th style="width:150px">Pénalité</th></tr></thead><tbody>' +
       REGLES.map(function (r) {
@@ -281,6 +288,57 @@
         return '<tr data-r="' + r[0] + '"><td><b>' + r[0] + "</b></td><td>" + esc(r[1]) + "</td><td><code>" + esc(r[2]) + '</code></td><td style="text-align:center"><input type="checkbox" class="t-on"' + (on ? " checked" : "") + '></td><td><select class="t-val"' + (on ? "" : " disabled") + ">" +
           montants.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === v ? " selected" : "") + ">" + m[1] + "</option>"; }).join("") + "</select></td></tr>";
       }).join("") + "</tbody></table></div>";
+  }
+  /* ---------- tolérance par critère : solution attendue + règles applicables, avec les mêmes codes pour tous les devoirs */
+  function carteToleranceQ() {
+    return '<div class="m-carte" style="--c:var(--n4)"><h2>Tolérance par question<span class="pts">étape 2</span></h2>' +
+      '<p class="m-aide">Pour chaque critère : la <b>solution attendue</b> préparée à partir de l\'énoncé (modifiable) et les règles de tolérance qui s\'appliquent à ce type de code. ' +
+      'Ce sont les règles ci-dessous (A1…D8), valables pour tous vos devoirs : cochée = l\'erreur est tolérée avec la pénalité de la règle ; décochée = elle coûte tout le critère. Les critères « manuel » sont notés par vous.</p>' +
+      '<div class="rangee" style="margin-bottom:8px"><button type="button" class="btn sec" id="tq-reinit">Tout remettre sur les règles générales</button><span class="m-aide" style="margin:0" id="tq-info"></span></div>' +
+      '<div style="overflow:auto"><table class="t" style="--c:var(--n4)"><thead><tr><th style="width:120px">Question</th><th style="width:22%">Critère</th><th style="width:30%">Solution attendue</th><th>Tolérances pour ce critère</th></tr></thead><tbody id="tq-corps"><tr><td colspan="4" class="vide">Chargement…</td></tr></tbody></table></div></div>';
+  }
+  function brancherToleranceQ() {
+    var lignes = [];
+    function etat(l, code) {      // règle active pour ce critère ?
+      var g = tol(), ov = l.tolerance && l.tolerance.regles && Object.prototype.hasOwnProperty.call(l.tolerance.regles, code) ? l.tolerance.regles[code] : undefined;
+      if (ov === null) return false;
+      if (ov !== undefined) return true;
+      return !!g.active && Object.prototype.hasOwnProperty.call(g.regles, code);
+    }
+    function dessiner() {
+      var manuels = 0, qPrec = "";
+      $("tq-corps").innerHTML = lignes.map(function (l) {
+        if (!l.famille) { manuels++; return ""; }
+        var h = '<tr data-id="' + esc(l.id) + '"><td>' + (l.question !== qPrec ? "<b>" + esc(l.question) + "</b>" : "") + "</td><td>" + esc(l.critere) + ' <span class="m-aide" style="margin:0">(' + esc(l.nomFamille) + ", " + n2(l.points) + " pt)</span></td>" +
+          '<td><textarea rows="3" class="mono" data-sol="1" style="width:100%">' + esc(l.solution) + "</textarea></td><td>" +
+          l.regles.map(function (r) {
+            var g = tol(), m = Object.prototype.hasOwnProperty.call(g.regles, r[0]) ? Number(g.regles[r[0]]) : 0.25;
+            return '<label style="display:inline-block;margin:0 10px 4px 0;font-size:12px" title="' + esc(r[1] + " — pénalité " + (m ? "−" + n2(m) + " pt" : "0 (toléré)")) + '"><input type="checkbox" data-code="' + r[0] + '"' + (etat(l, r[0]) ? " checked" : "") + "> <b>" + r[0] + "</b> " + esc(r[1].length > 38 ? r[1].slice(0, 36) + "…" : r[1]) + "</label>";
+          }).join("") + "</td></tr>";
+        qPrec = l.question; return h;
+      }).join("") || '<tr><td colspan="4" class="vide">Aucun critère à vérification automatique.</td></tr>';
+      $("tq-info").textContent = lignes.length - manuels + " critère(s) avec tolérance possible" + (manuels ? ", " + manuels + " noté(s) à la main" : "");
+    }
+    C.tolTable(dev.id, dev.grille).then(function (t) { lignes = t; dessiner(); }).catch(function (err) { $("tq-corps").innerHTML = '<tr><td colspan="4" class="vide">' + esc(S.msg(err)) + "</td></tr>"; });
+    $("tq-corps").addEventListener("change", async function (e) {
+      var tr = e.target.closest("tr"); if (!tr) return;
+      var c = dev.grille.find(function (x) { return x.id === tr.dataset.id; }), l = lignes.find(function (x) { return x.id === tr.dataset.id; }); if (!c) return;
+      if (e.target.dataset.sol) { c.solution = e.target.value; }
+      else if (e.target.dataset.code) {
+        var code = e.target.dataset.code, g = tol(), actifGlobal = !!g.active && Object.prototype.hasOwnProperty.call(g.regles, code);
+        c.tolerance = c.tolerance || { regles: {} };
+        if (e.target.checked === actifGlobal) delete c.tolerance.regles[code];
+        else c.tolerance.regles[code] = e.target.checked ? (Object.prototype.hasOwnProperty.call(g.regles, code) ? Number(g.regles[code]) : 0.25) : null;
+        if (!Object.keys(c.tolerance.regles).length) delete c.tolerance;
+        l.tolerance = c.tolerance || null;
+      }
+      await sauver({ grille: dev.grille });
+      S.toast("Enregistré — relancez la correction pour l'appliquer", "ok");
+    });
+    $("tq-reinit").addEventListener("click", async function () {
+      dev.grille.forEach(function (c) { delete c.tolerance; }); lignes.forEach(function (l) { l.tolerance = null; });
+      await sauver({ grille: dev.grille }); dessiner(); S.toast("Tous les critères suivent les règles générales", "ok");
+    });
   }
   function brancherTolerance() {
     async function enregistrer() {
@@ -291,6 +349,7 @@
       });
       dev.tolerance = { active: $("t-active").checked, max: Number($("t-max").value), regles: regles, connues: REGLES.map(function (r) { return r[0]; }) };
       await sauver({ tolerance: dev.tolerance });
+      if ($("t-profil") && $("t-profil").checked) { PROFIL = dev.tolerance; try { await C.profilTol(dev.tolerance); } catch (_) {} }
       S.toast("Règles enregistrées — relancez la correction pour les appliquer", "ok");
     }
     $("t-active").addEventListener("change", enregistrer);
