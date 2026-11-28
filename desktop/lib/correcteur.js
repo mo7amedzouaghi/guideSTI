@@ -191,7 +191,17 @@ function motifFichier(motif) {
 }
 function trouver(fichiers, motif, defaut) {
   const t = motifFichier(motif);
-  if (t) return fichiers.filter(t);
+  if (t) {
+    const l = fichiers.filter(t);
+    if (l.length || /[*?]/.test(motif)) return l;
+    // fichier mal nommé (scriptt.js, suvi.html, suivie.html, suividuvol.html) : le plus proche de même extension
+    const m = /^(.*?)([^/]+)\.(\w+)$/.exec(String(motif).toLowerCase()); if (!m) return l;
+    const memes = fichiers.filter((f) => f.toLowerCase().endsWith("." + m[3]));
+    const tige = (f) => f.toLowerCase().split("/").pop().replace(/\.\w+$/, "");
+    const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+    const proches = memes.map((f) => ({ f, d: tige(f).includes(m[2]) || m[2].includes(tige(f)) && tige(f).length >= 3 ? 0.5 : lev(tige(f), m[2]) })).filter((x) => x.d <= 2).sort((a, b) => a.d - b.d);
+    return proches.length ? [proches[0].f] : [];
+  }
   return defaut ? fichiers.filter(defaut) : [];
 }
 
@@ -664,7 +674,9 @@ async function verifier(c, ctx) {
       // lecture du CODE : chaque élément attendu est cherché dans l'arbre de la page ; −0,25 par erreur
       const lignes = String(c.param || "").split(/\n/).map((x) => x.trim()).filter(Boolean);
       if (!lignes.length) return { points: null, justif: "Règles HTML vides dans la grille : à compléter (ou noter à la main)", auto: false };
-      const pages = trouver(ctx.fichiers, c.fichier, (f) => /\.html?$/i.test(f));
+      let pages = trouver(ctx.fichiers, c.fichier, (f) => /\.html?$/i.test(f)), autre = false;
+      // page absente : son contenu a peut-être été écrit dans une autre page (index écrit dans accueil.html…) → la plus conforme, −0,25 une fois
+      if (!pages.length) { pages = ctx.fichiers.filter((f) => /\.html?$/i.test(f)); autre = true; }
       if (!pages.length) return res(0, "Page « " + (c.fichier || "?") + " » absente");
       let meilleur = null;
       for (const p of pages) {
@@ -673,11 +685,13 @@ async function verifier(c, ctx) {
         if (!meilleur || e < meilleur.e) meilleur = { v, e, p };
       }
       if (!meilleur) return res(0, "Page illisible");
+      if (autre && meilleur.v.every((x) => x.etat === "absent")) return res(0, "Page « " + c.fichier + " » absente");
       const approx = meilleur.v.filter((x) => x.etat === "approx").map((x) => ({ code: "D3", cle: "D3|" + x.approx, texte: x.detail }));
-      const d = approx.length ? deduire(ctx, approx, 0.25) : { retrait: 0 };
-      const pb = meilleur.v.filter((x) => x.etat !== "ok" && x.detail).map((x) => x.detail);
+      if (autre) approx.push({ code: "F", type: "PAGE|" + c.fichier, cle: "PAGE|" + c.fichier, montant: 0.25, texte: "contenu de " + c.fichier + " écrit dans " + meilleur.p });
+      const d = approx.length ? deduire(ctx, approx, 0.25 * approx.length) : { retrait: 0 };
+      const pb = (autre ? ["contenu de « " + c.fichier + " » trouvé dans « " + meilleur.p + " » (−0,25 une fois)"] : []).concat(meilleur.v.filter((x) => x.etat !== "ok" && x.detail).map((x) => x.detail));
       const o = res(pts - 0.25 * meilleur.e - d.retrait, pb.length ? meilleur.e + " erreur(s) dans " + meilleur.p + " — " + pb.slice(0, 3).join(" ; ") : "Conforme (" + meilleur.p + ")");
-      if (approx.length || meilleur.v.some((x) => x.etat === "absent")) o.revoir = true;
+      if (autre || approx.length || meilleur.v.some((x) => x.etat === "absent")) o.revoir = true;
       return o;
     }
     case "page": {

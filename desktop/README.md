@@ -73,6 +73,12 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.5.9 — fichiers mal nommés
+
+- Fichier mal nommé (scriptt.js, suvi.html, suivie.html, suividuvol.html) : le fichier de même extension au nom le plus proche est corrigé.
+- Page absente dont le contenu est écrit dans une autre page (index écrit dans accueil.html) : la page la plus conforme est corrigée, −0,25 une seule fois.
+- Testé sur les 29 copies du DC2 4SI1 : écart moyen 1,07 point sur 20 avec la correction du professeur.
+
 ### 1.5.8 — énoncés Word et copies réelles
 
 - Énoncé Word (.docx) : numéros « A.1 » collés au texte, barème « A.1 0,75 » dans une cellule, tableaux CSS « - propriété - propriété » lus comme dans le PDF (règles sélecteur + propriété : valeur).
