@@ -73,6 +73,11 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.5.6 — sujets d'épreuve pratique
+
+- **Barème par tâches** reconnu automatiquement pour les sujets du bac pratique (Étape 1 base de données / Étape 2 documents Web) : la grille globale de fin de sujet est associée à chaque étape et question, ramenée sur 40, puis détaillée comme les barèmes officiels — 0,25 par élément HTML, déclaration + application en CSS, contrôles JS pondérés, requête + exécution + test en PHP, connexion évaluée une seule fois.
+- Testé sur les sujets du 16 mai 2026 (séances 1 et 2) : 15/17 et 13/16 sous-questions identiques au barème officiel, totaux par question toujours exacts.
+
 ### 1.5.5 — correcteur idéalisé
 
 - **Étape 1 · barème détaillé** : le devoir et sa grille globale (tableau final) sont analysés ; l'outil propose un barème détaillé **sur 20 ou sur 40** au choix. Questions A.1 / B.2…, pages à créer, exigences découpées au quart de point.

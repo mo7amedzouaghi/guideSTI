@@ -6,7 +6,7 @@
    4. pour chaque question, les vérifications automatiques possibles (fichier, balises, propriétés CSS,
       fonctions JavaScript, PHP/MySQL, requête SQL) ; les questions de cours restent « manuel ». */
 "use strict";
-const CSSFR = require("./cssfr.js"), STYLECALC = require("./stylecalc.js"), HTMLFR = require("./htmlfr.js");
+const CSSFR = require("./cssfr.js"), STYLECALC = require("./stylecalc.js"), HTMLFR = require("./htmlfr.js"), BAC = require("./bacgrille.js");
 const fs = require("fs");
 const path = require("path");
 
@@ -597,6 +597,9 @@ function analyser(texte, opts) {
   racine.enfants = racine.enfants.filter((p) => p.enfants.length || p.pts !== null || (p.texte || "").trim().length > 20 || !p.implicite);
   if (!racine.enfants.length) throw new Error("Aucune question repérée dans l'énoncé (parties « Exercice 1 », questions « 1) », « a) »… attendues). Créez la grille à la main.");
   const lf = feuilles(racine), remarques = [];
+  // sujet d'épreuve pratique du bac (Étape 1 base de données / Étape 2 documents Web) : barème officiel par tâches
+  const bac = BAC.analyserBac({ racine, bareme }, lf, Object.assign({ texte }, opts), etiquetteQuestion);
+  if (bac) return bac;
   for (const f of lf) {
     const contexte = [f.p.consignes || "", f.q && f.s ? f.q.titre + "\n" + f.q.texte : ""].join("\n");
     const r = verifsQuestion((f.n.titre ? f.n.titre + "\n" : "") + f.n.texte, contexte, f.q && f.s ? f.q.titre : "", (f.q || f.n).intro || "");
