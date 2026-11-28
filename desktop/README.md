@@ -73,6 +73,12 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.6.1 — logique PHP / SQL
+
+- Nouveau module `lib/phplogique.js` (lecture du code, sans serveur) : clés $_POST comparées aux name du formulaire qui appelle le fichier, connexion avec nom de base, requête (commande, table, colonnes du schéma de l'énoncé, nombre de valeurs, WHERE, ORDER BY, exécution par mysqli_query), résultat testé (mysqli_num_rows / fetch), message affiché sous condition, boucle while … mysqli_fetch, champs affichés existants.
+- Schéma de la base lu dans la représentation textuelle de l'énoncé (« bijou (idBij, description, …) ») et dans les .sql de la copie.
+- Messages : apostrophes et accents tolérés.
+
 ### 1.6.0 — logique JavaScript
 
 - Nouveau module `lib/jslogique.js` : chaque fonction est lue dans son arbre syntaxique (lecture tolérante : une ligne fautive est neutralisée, le reste est lu), sans exécution.

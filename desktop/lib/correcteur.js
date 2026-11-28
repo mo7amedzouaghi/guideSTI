@@ -15,6 +15,7 @@ const STYLECALC = require("./stylecalc.js");
 const CSSCODE = require("./csscode.js");
 const HTMLCODE = require("./htmlcode.js");
 const JSLOG = require("./jslogique.js");
+const PHPLOG = require("./phplogique.js");
 // réglages par défaut de la correction tolérante (modifiables pour chaque devoir)
 // règles validées par l'enseignant : code → points retirés (case cochée = −0,25 ; décochée = 0, erreur tolérée sans pénalité).
 // Une erreur n'est pénalisée qu'une fois par élève, même si elle touche plusieurs critères.
@@ -623,6 +624,15 @@ async function verifier(c, ctx) {
         if (portee && o.points > 0 && /\.js$/i.test(l[0] || "")) {
           const mm = ctx.memo || (ctx.memo = {}); mm.jslog = mm.jslog || new Set();
           const df = JSLOG.defauts(tout, absentes.has(portee) ? subst[portee] || portee : portee, c.exigence || c.critere, mm.jslog, absentes.has(portee));
+          if (df.length) { const pl = df.filter((x) => x.plafond !== undefined).reduce((a, x) => Math.min(a, x.plafond), Infinity); const r2 = res(Math.max(0, Math.min(pl, o.points - df.reduce((a, x) => a + (x.montant || 0), 0))), o.justif + " — logique : " + df.map((x) => x.texte + (x.montant ? " (−" + String(x.montant).replace(".", ",") + ")" : " (0,25 au plus)")).join(" ; ")); o.points = r2.points; o.justif = r2.justif; o.revoir = true; }
+        }
+        // PHP / SQL : récupération, requêtes (table, colonnes, WHERE, exécution), test, message sous condition, parcours
+        if (/\.php$/i.test(l[0] || "") && o.points > 0) {
+          const mm = ctx.memo || (ctx.memo = {}); mm.phplog = mm.phplog || new Set();
+          if (!mm.schema) { mm.schema = {}; for (const f of ctx.fichiers.filter((x) => /\.sql$/i.test(x))) { try { Object.assign(mm.schema, PHPLOG.schemaDepuis(fs.readFileSync(path.join(ctx.base, f), "utf8"))); } catch (e) {} } }
+          if (!mm.pagesHtml) mm.pagesHtml = ctx.fichiers.filter((x) => /\.html?$/i.test(x)).map((x) => { try { return fs.readFileSync(path.join(ctx.base, x), "utf8"); } catch (e) { return ""; } });
+          const src = lireTextes(ctx.base, l).map((x) => x.t).join("\n");
+          const df = PHPLOG.defauts(src, c.exigence || c.critere, { schema: Object.assign({}, c.schema || {}, mm.schema), pages: mm.pagesHtml, fichier: l[0], deja: mm.phplog });
           if (df.length) { const pl = df.filter((x) => x.plafond !== undefined).reduce((a, x) => Math.min(a, x.plafond), Infinity); const r2 = res(Math.max(0, Math.min(pl, o.points - df.reduce((a, x) => a + (x.montant || 0), 0))), o.justif + " — logique : " + df.map((x) => x.texte + (x.montant ? " (−" + String(x.montant).replace(".", ",") + ")" : " (0,25 au plus)")).join(" ; ")); o.points = r2.points; o.justif = r2.justif; o.revoir = true; }
         }
         if (ailleurs.length) o.justif += " — " + ailleurs.map((x) => "fonction " + x.fonctionAbsente + "() absente : code de " + subst[x.fonctionAbsente] + "() évalué (−0,25)").join(" ; ");

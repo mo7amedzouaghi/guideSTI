@@ -8,7 +8,7 @@
      • base de données : 0,5 par tâche, création d'une table 1.
    Les quarts sont ensuite ramenés au total de chaque question lu dans la grille globale (ramenée sur 20 ou 40). */
 "use strict";
-const CSSFR = require("./cssfr.js"), STYLECALC = require("./stylecalc.js");
+const CSSFR = require("./cssfr.js"), STYLECALC = require("./stylecalc.js"), PHPLOG = require("./phplogique.js");
 
 const nombre = (x) => { const m = /^(\d{1,2}(?:[.,]\d{1,2})?)$/.exec(String(x).trim()); return m ? parseFloat(m[1].replace(",", ".")) : null; };
 const Q = "[\"“”«»]";
@@ -265,7 +265,7 @@ function php(texte, etat) {
   const msg = (s) => ((/message\s*["“«]\s*([^"”»]+?)\s*["”»]/i.exec(s) || [])[1] || "");
   const morceaux = texte.replace(/\s+/g, " ").split(/\s*(?:,?\s*ou\s+bien\s*,?|[\uf000-\uf8ff•▪]|;|\.\s+(?=[A-Z]))\s*/).map((x) => x.trim()).filter((x) => x.length > 6);
   for (const s of morceaux) {
-    const m = msg(s), mm = m ? ["/" + esc(m.split(/\s+/).slice(0, 3).join(" ")).replace(/\s+/g, "\\s*") + "/i"] : [];
+    const m = msg(s), mm = m ? ["/" + esc(m.split(/\s+/).slice(0, 3).join(" ")).replace(/\s+/g, "\\s*").replace(/['’]/g, "['’]?\\s*").replace(/[eéèê]/gi, "[eéèê]").replace(/[aà]/gi, "[aà]") + "/i"] : [];
     if (/afficher\s+dans\s+un\s+tableau|afficher\s+la\s+liste|(?:selon|respectant)\s+le\s+format/i.test(s)) {
       P("Requête SELECT de la liste (requête + exécution)" + (/tri[ée]e|ordre/i.test(t) ? " avec ORDER BY" : ""), 7, ["/select\\b/i", "mysqli_query"].concat(/tri[ée]e|ordre/i.test(t) ? ["/order\\s+by/i"] : []));
       P("Parcours des enregistrements", 1, ["/mysqli_fetch_(array|assoc|row)/"]);
@@ -295,7 +295,7 @@ function php(texte, etat) {
       const tables = Array.from(s.matchAll(/tables?\s*["“«]\s*(\w+)\s*["”»](?:\s*et\s*["“«]\s*(\w+))?/gi)).flatMap((x) => [x[1], x[2]]).filter(Boolean);
       const lt = tables.length ? tables : [((/nouve(?:au|lle)s?\s+([\wÀ-ÿ]+)/i.exec(s) || /relatives?\s+[àa]\s+l['’]\s*([\wÀ-ÿ]+)/i.exec(s) || [])[1] || "")];
       const dt = /date\s+et\s+(l['’]\s*)?heure\s+syst[èe]me|date\s+syst[èe]me/i.test(t);
-      lt.forEach((tb) => P("Requête INSERT " + tb + " (requête + exécution)", 5 + (dt && /[ée]valuation|r[ée]servation/i.test(tb + s) ? 1 : 0), ["/insert\\s+into\\s+`?" + (tb || "\\w+") + "/i", "mysqli_query"]));
+      lt.forEach((tb) => P("Requête INSERT " + tb + " (requête + exécution)", 5 + (dt && /[ée]valuation|r[ée]servation/i.test(tb + s) ? 1 : 0), ["/insert\\s+into\\s+`?" + (tb ? tb.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "\\w+") + "/i", "mysqli_query"]));
       if (m) P("Message « " + m + " »", 1, mm); continue;
     }
     if (/supprimer\s+les\s+espaces/i.test(s)) { P("Suppression des espaces (trim)", 1, ["/\\btrim\\s*\\(/"]); if (!/premi[èe]re\s+lettre|majuscule/i.test(s)) continue; }
@@ -378,6 +378,9 @@ function analyserBac(st, feuilles, opts, etiquetteQuestion) {
     });
     if (Math.abs(brut - total) > 0.01) remarques.push(b.nom + " : " + String(brut).replace(".", ",") + " pt(s) de tâches élémentaires ramenés aux " + String(total).replace(".", ",") + " de la grille.");
   }
+  // schéma de la base (représentation textuelle de l'énoncé) : sert à contrôler tables et colonnes des requêtes PHP
+  const schemaBD = PHPLOG.schemaDepuis((pBD.texte || "") + "\n" + (pBD.consignes || "") + "\n" + (opts.texte || "").split(/Etape\s*2|Partie\s*B/i)[0]);
+  if (Object.keys(schemaBD).length) criteres.forEach((c) => { if (/\.php$/i.test(c.fichier || "")) c.schema = schemaBD; });
   const tot = Math.round(criteres.reduce((a, c) => a + c.points, 0) * 100) / 100, auto = criteres.filter((c) => c.verif !== "manuel").length;
   const tab = blocs.map((b) => ({ etiquette: b.nom, points: b.pts }));
   remarques.unshift("Sujet d'épreuve pratique reconnu : barème officiel par tâches (0,25 par élément, déclaration + application en CSS, requête + exécution en PHP), ramené à la grille de l'énoncé ("
