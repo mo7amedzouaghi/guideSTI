@@ -73,6 +73,10 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.6.9 — mauvaise balise
+
+- Décision du professeur : une balise différente de celle demandée (h1 au lieu de h2) coûte −0,25, le reste de l'élément reste noté ; tests H26–H27 (85/85).
+
 ### 1.6.8 — lien sans target
 
 - Décision du professeur : un lien qui ne s'ouvre pas dans l'iframe perd −0,25 par target manquant (pas 0) ; test H20 ajouté au banc d'essai (84/84).
