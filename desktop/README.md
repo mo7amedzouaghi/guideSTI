@@ -73,6 +73,12 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.5.7 — sujets pratiques 2025 et 2026
+
+- Grille de l'énoncé lue dans les deux formats officiels : un total par question (2026) ou par sous-question avec « Respect des consignes » (2025) ; parties « Étape 1/2 » ou « Partie A/B ».
+- Disposition décrite en puces imbriquées (header contient l'image et le titre, main contient nav et section), mises en forme CSS en liste à puces (objet : propriété : valeur, état « lorsque le lien est actif »), appel de fonctions « nommée … », champ obligatoire, onclick de plusieurs cases, fonctions « qui permet de cocher … si … », requête UPDATE, fichier PHP à compléter.
+- Testé : 2025 séance 1 17/17, 2026 séance 1 15/17, 2026 séance 2 13/16 sous-questions identiques au barème officiel.
+
 ### 1.5.6 — sujets d'épreuve pratique
 
 - **Barème par tâches** reconnu automatiquement pour les sujets du bac pratique (Étape 1 base de données / Étape 2 documents Web) : la grille globale de fin de sujet est associée à chaque étape et question, ramenée sur 40, puis détaillée comme les barèmes officiels — 0,25 par élément HTML, déclaration + application en CSS, contrôles JS pondérés, requête + exécution + test en PHP, connexion évaluée une seule fois.
