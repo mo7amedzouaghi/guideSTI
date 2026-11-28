@@ -1,7 +1,7 @@
 {
   "name": "sti-guide",
   "productName": "STI Guide",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Guide du Programme STI — version bureau hors ligne (Espace Élève + Espace Prof, sans inscription) — correcteur de devoirs intégré",
   "author": {
     "name": "Zouaghi Mohamed",
@@ -14,7 +14,8 @@
     "start": "electron .",
     "dist:complet": "node scripts/construire.js complet",
     "dist:eleve": "node scripts/construire.js eleve",
-    "dist": "node scripts/construire.js complet && node scripts/construire.js eleve"
+    "dist": "node scripts/construire.js complet && node scripts/construire.js eleve",
+    "test:correcteur": "node tests/correcteur/lancer.js"
   },
   "devDependencies": {
     "electron": "^38.0.0",

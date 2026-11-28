@@ -426,6 +426,12 @@ function extraireFonction(code, nom) {
   const suite = code.slice(i).search(/\nfunction\s+\w+\s*\(/);          // accolade jamais fermée : jusqu'à la fonction suivante
   return suite > 0 ? code.slice(m.index, i + suite) : code.slice(m.index);
 }
+/* la fonction a-t-elle son accolade fermante ? (sinon : règle A2, accolade oubliée) */
+function fonctionFermee(code, nom) {
+  const b = extraireFonction(code, nom);
+  if (b === null) return true;
+  return (b.match(/\{/g) || []).length <= (b.match(/\}/g) || []).length;
+}
 /* motif à portée limitée « @nomFonction::motif » : cherché seulement dans cette fonction */
 function motifs(param) {
   return decouperMotifs(param).map((m0) => {
@@ -583,17 +589,23 @@ async function verifier(c, ctx) {
       // tolérant : espaces, guillemets et casse ignorés ; nom mal orthographié = crédit avec pénalité
       // fonction demandée absente : le code écrit dans une autre fonction est évalué quand même (−0,25 une seule fois)
       // remplaçante : fonction au nom voisin (genereDefi, afficheDate) ou, pour un contrôle, la fonction qui teste le champ de l'exigence
-      const absentes = new Set(mo.filter((m) => m.portee && extraireFonction(tout, m.portee) === null).map((m) => m.portee));
+      const nomsMotifs = mo.map((m) => m.portee || (/^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m) || [])[1]).filter(Boolean);
+      const absentes = new Set(nomsMotifs.filter((n) => extraireFonction(tout, n) === null));
+      const mmS = ctx.memo || (ctx.memo = {}); mmS.subst = mmS.subst || {};
       const subst = {};
       for (const a of absentes) {
+        if (mmS.subst[a]) { subst[a] = mmS.subst[a]; continue; }
         const noms = Object.keys(JSLOG.fonctions(tout)), na = a.toLowerCase();
         const voisin = noms.find((n) => { const b = n.toLowerCase(); return b !== na && (b.startsWith(na.slice(0, Math.max(5, na.length - 3))) || TOL.estFauteDeFrappe && levenshtein(b, na) <= 3); });
         subst[a] = voisin || JSLOG.fonctionQuiTeste(tout, c.exigence || c.critere) || "";
+        if (subst[a]) mmS.subst[a] = subst[a];
       }
       const fnAbs = (m) => { const f = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m); return f && absentes.has(f[1]) && subst[f[1]] ? f[1] : ""; };
       const r = mo.map((m) => {
         if (fnAbs(m)) return { m: m.m, score: 0, fonctionAbsente: fnAbs(m) };
         const cible = m.portee ? (absentes.has(m.portee) ? (subst[m.portee] ? extraireFonction(tout, subst[m.portee]) || "" : "") : extraireFonction(tout, m.portee) || "") : tout;
+        // message imposé reformulé : règle D4 (montant de l'étape 2, 0 = toléré)
+        if (/^@?[\w$]*:{0,2}\/\(\?:\)/.test(m.m) && regleActive(ctx, "D4")) { const cb = m.portee ? (absentes.has(m.portee) ? (subst[m.portee] ? extraireFonction(tout, subst[m.portee]) || "" : "") : extraireFonction(tout, m.portee) || "") : tout; if (!m.test(cb) && /alert\s*\(|innerHTML\s*=/.test(cb)) return { m: m.m, score: 0.5, code: "D4", detail: "message reformulé" }; }
         const fh = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m);
         if (fh && new RegExp("function\\s+" + fh[1] + "\\s*[({\\r\\n]").test(cible)) return { m: m.m, score: 1 };
         const x = Object.assign({ m: m.m }, TOL.chercherMotif(m.portee ? m.m2 : m.m, cible, c.verif === "contient" && regleActive(ctx, "C1") ? 0.5 : 0));
@@ -605,7 +617,8 @@ async function verifier(c, ctx) {
         return x;
       });
       // fonction présente mais vide : rien à évaluer dans ce critère
-      const vides = [...new Set(mo.filter((m) => m.portee).map((m) => m.portee))].filter((f) => { const b = extraireFonction(tout, f); return b !== null && !/\{[\s\S]*\S[\s\S]*\}/.test(b.replace(/^[^{]*/, "").replace(/^\{|\}$/g, "").trim() ? b.slice(b.indexOf("{")) : "{}") ; });
+      const portee0 = (mo.find((m) => m.portee) || {}).portee || ((/^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec((mo.find((m) => /^function\s/.test(m.m)) || {}).m || "") || [])[1]);
+      const vides = [...new Set(mo.filter((m) => m.portee).map((m) => m.portee).concat(portee0 && /\.js$/i.test(l[0] || "") ? [portee0] : []))].filter((f) => { const b = extraireFonction(tout, f); return b !== null && b.slice(b.indexOf("{") + 1).replace(/\}\s*$/, "").trim() === ""; });
       if (c.verif === "contient" && vides.length) return res(0, "Fonction " + vides.join(", ") + "() vide : rien à évaluer");
       if (c.verif === "contient") {
         const part = pts / r.length, exacts = r.filter((x) => x.score === 1).length, approx = r.filter((x) => x.score > 0 && x.score < 1);
@@ -624,8 +637,13 @@ async function verifier(c, ctx) {
         }
         const exacts2 = r.filter((x) => x.score === 1).length;
         const o = res(part * (exacts2 + approx.length + attrs.length) - d.retrait - fa.retrait - fa0.retrait, (manque.length ? "Manque : " + manque.join(", ") : attrs.length ? "Le reste est présent" : "Tout est présent") + (attrs.length ? " — attribut(s) manquant(s) : " + attrs.join(", ") + texteRetrait(fa) : "") + (approx.length ? " — accepté : " + approx.map((x) => x.detail).join(" ; ") + texteRetrait(d) : ""));
+        // accolade fermante oubliée dans la fonction évaluée : A2, une fois par fonction
+        if (portee0 && /\.js$/i.test(l[0] || "") && !absentes.has(portee0) && !fonctionFermee(tout, portee0) && regleActive(ctx, "A2")) {
+          const dA = deduire(ctx, [{ code: "A2", type: "A2|" + portee0, cle: "A2|" + portee0, texte: "accolade fermante oubliée dans " + portee0 + "()" }], o.points);
+          if (dA.retrait) { o.points = res(o.points - dA.retrait, "").points; o.justif += " — accolade fermante oubliée dans " + portee0 + "() (−" + String(dA.retrait).replace(".", ",") + ")"; o.revoir = true; }
+        }
         // logique du code (arbre syntaxique de la fonction) : champ testé, arrêt, bornes, bon argument, test inversé, return true
-        const portee = (mo.find((m) => m.portee) || {}).portee;
+        const portee = portee0;
         if (portee && o.points > 0 && /\.js$/i.test(l[0] || "")) {
           const mm = ctx.memo || (ctx.memo = {}); mm.jslog = mm.jslog || new Set();
           const df = JSLOG.defauts(tout, absentes.has(portee) ? subst[portee] || portee : portee, c.exigence || c.critere, mm.jslog, absentes.has(portee));

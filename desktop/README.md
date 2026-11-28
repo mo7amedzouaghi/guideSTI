@@ -73,6 +73,11 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.6.3 — banc d'essai : erreur mesurée
+
+- `tests/correcteur/` : copies parfaites (DC2 SkyTrack, bac 2026 séance 1) et catalogue de 48 erreurs injectées une à une, chacune avec sa pénalité juste. `npm run test:correcteur` vérifie que l'outil retire exactement cette pénalité ; la publication GitHub est bloquée si une seule erreur est mal notée.
+- Corrections trouvées par le banc : variable liée à un champ à travers une expression (Number(duree)), « si X() retourne true » (return de X), année « sur deux chiffres », « séparés par un espace », fonction renommée utilisée par un autre critère (pénalisée une seule fois), fonction vide détectée sur tout critère, accolade fermante oubliée (A2, une fois), test d'égalité inversé, message reformulé (D4).
+
 ### 1.6.2 — tolérances validées par le professeur
 
 - Nouvelles règles de tolérance (étape 2, cochées par défaut) : H1 classe oubliée sur un champ (−0,25 une fois par page), H2 datalist reliée sous un autre id, A8 nom de fonction cohérent entre HTML et JS (pénalisé une seule fois, côté JS), H4 iframe nommée autrement mais visée par les liens, H5 faute de frappe dans un texte (2 lettres au plus), B9 centrage obtenu autrement, B10 :active au lieu de :focus.

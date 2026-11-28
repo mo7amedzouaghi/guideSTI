@@ -80,8 +80,10 @@ function analyser(code, nom) {
   const lie = {}, ifs = [], appels = [];
   let retTrue = false, retFalse = false;
   marcher(fn.body, (n) => {
-    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) { const c = champDe(n.init) || (n.init.type === "Identifier" && lie[n.init.name]); if (c) lie[n.id.name] = c; }
-    if (n.type === "AssignmentExpression" && n.left.type === "Identifier") { const c = champDe(n.right) || (n.right.type === "Identifier" && lie[n.right.name]); if (c) lie[n.left.name] = c; }
+    // variable liée à un champ, directement ou par une expression qui l'utilise (let n = Number(duree))
+    const viaExpr = (e) => { let c = champDe(e); if (!c) marcher(e, (x) => { if (!c && x.type === "Identifier" && lie[x.name]) c = lie[x.name]; }); return c; };
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) { const c = viaExpr(n.init); if (c) lie[n.id.name] = c; }
+    if (n.type === "AssignmentExpression" && n.left.type === "Identifier") { const c = viaExpr(n.right); if (c) lie[n.left.name] = c; }
     if (n.type === "ReturnStatement" && n.argument && n.argument.type === "Literal") { if (n.argument.value === true) retTrue = true; if (n.argument.value === false) retFalse = true; }
     if (n.type === "CallExpression" && n.callee.type === "Identifier") appels.push(n);
   });
@@ -152,6 +154,11 @@ function defauts(code, nomFn, exigence, deja, remplacee) {
   const vues = new Set(tests.flatMap((i) => i.nombres));
   const manquent = bornes.filter((b) => !vues.has(b) && !vues.has(b - 1) && !vues.has(b + 1));
   if (manquent.length) out.push({ montant: 0.25, texte: "borne " + manquent.join(", ") + " absente du test" });
+  // « doivent être égales à … » : l'erreur doit être signalée quand c'est DIFFÉRENT ; un test d'égalité seul qui signale l'erreur est inversé
+  if (/[ée]gale?s?\s+[àa]\s|identique/i.test(t)) {
+    const err = tests.filter((i) => i.erreur);
+    if (err.length && err.every((i) => /[^!=<>]==/.test(i.src) && !/!=|!\s*\(|!\s*\w/.test(i.src))) out.push({ montant: 0.5, texte: "test inversé : « if (" + err[0].src + ") » signale une erreur quand les valeurs sont égales" });
+  }
   // argument : g(p) défini avec un paramètre qui porte le nom d'un champ, appelé avec un autre champ
   for (const i of tests) for (const a of i.appelsTest) {
     const def = fns[a.nom]; if (!def) continue;

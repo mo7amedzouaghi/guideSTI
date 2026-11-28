@@ -501,18 +501,20 @@ const JS_MOTS = [
   [/hasard|al[ée]atoire/i, "Math.random(", "tirage aléatoire"], [/\bmois\b/i, ".getMonth(", "mois"], [/ann[ée]e/i, ".getFullYear(", "année"],
   [/arrondi/i, "Math.round(", "arrondi"], [/minuscule/i, ".toLowerCase(", "minuscules"], [/majuscule/i, ".toUpperCase(", "majuscules"],
   [/au\s+moins\s+\d+\s+caract|longueur/i, ".length", "longueur"], [/\bmessage\b|\balert/i, "/alert\\s*\\(|\\.innerHTML\\s*=|\\.value\\s*=/", "message affiché"],
-  [/retourne\s+(true|false)|retourner/i, "return", "retour"], [/afficher|affiche\b/i, "/\\.(innerHTML|value|textContent)\\s*=/", "affichage"], [/entier/i, "/parseInt\\s*\\(|Number\\s*\\(|isNaN\\s*\\(|Math\\.(trunc|round)\\s*\\(/", "entier"]
+  [/retourne\s+(true|false)|retourner/i, "return", "retour"], [/deux\s+chiffres/i, "/\\.(substring|substr|slice|charAt)\\s*\\(|%\\s*100/", "deux chiffres"], [/s[ée]par[ée]s?\s+par\s+un\s+espace/i, "/[\"'] [\"']|\\+\\s*[\"'] |join\\s*\\(/", "séparateur espace"], [/afficher|affiche\b/i, "/\\.(innerHTML|value|textContent)\\s*=/", "affichage"], [/entier/i, "/parseInt\\s*\\(|Number\\s*\\(|isNaN\\s*\\(|Math\\.(trunc|round)\\s*\\(/", "entier"]
 ];
 function motifsJs(txt) {
   const m = [];
   for (const x of txt.matchAll(/\b([A-Za-z_]\w*)\(\)/g)) m.push("function " + x[1] + "(");
   for (const x of txt.matchAll(/variable\s+globale\s+([A-Za-z_]\w*)/gi)) m.push("/^(let|var)\\s+" + x[1] + "\\b/m");
   for (const [re, motif] of JS_MOTS) if (re.test(txt)) m.push(motif);
+  // « si X() retourne true » : le return est celui de X, pas de la fonction décrite
+  if (/si\s+[A-Za-z_]\w*\(\)\s+retourne/i.test(txt)) { const k = m.indexOf("return"); if (k >= 0) m.splice(k, 1); }
   // message imposé par l'énoncé : ses premiers mots doivent figurer dans le code (accents et espaces ignorés)
   for (const x of txt.matchAll(/message\s*:?\s*«\s*([^»]{4,})»/gi)) {
     const mots = x[1].normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^A-Za-z0-9]+/).filter((w) => w.length > 2).slice(0, 2);
     const acc = (w) => w.replace(/e/gi, "[eéèêë]").replace(/a/gi, "[aàâ]").replace(/i/gi, "[iîï]").replace(/o/gi, "[oô]").replace(/u/gi, "[uùû]").replace(/c/gi, "[cç]");
-    if (mots.length >= 2) m.push("/" + mots.map(acc).join("\\W+(?:\\S{1,3}\\W+)?") + "/i");
+    if (mots.length >= 2) m.push("/(?:)" + mots.map(acc).join("\\W+(?:\\S{1,3}\\W+)?") + "/i");
   }
   // « majuscules ou minuscules » : comparaison sans tenir compte de la casse (l'une ou l'autre méthode)
   if (/majuscules?\s+ou\s+minuscules?|minuscules?\s+ou\s+majuscules?/i.test(txt)) return m.filter((x) => !/^\.to(Lower|Upper)Case\($/.test(x)).concat(["/\\.to(Lower|Upper)Case\\s*\\(/"]);

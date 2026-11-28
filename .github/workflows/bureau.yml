@@ -35,6 +35,10 @@ jobs:
         working-directory: desktop
         run: npm ci
 
+      - name: Banc d'essai du correcteur (chaque erreur injectée doit coûter exactement sa pénalité)
+        working-directory: desktop
+        run: node tests/correcteur/lancer.js
+
       - name: Contenu du guide (prof/ et eleves/)
         working-directory: desktop
         run: node scripts/preparer-contenu.js ..
