@@ -284,7 +284,7 @@ ipcMain.handle("tp:importer", async () => {
   fs.rmSync(cible, { recursive: true, force: true });
   fs.mkdirSync(cible, { recursive: true });
   // tout le dossier (tp.json, depart/, base .sql…) sauf le corrigé, rangé à part
-  fs.cpSync(d, cible, { recursive: true, filter: (src) => path.basename(src) !== "corrige.json" });
+  COR.copierDossier(d, cible, { filter: (src) => path.basename(src) !== "corrige.json" });
   if (fs.existsSync(path.join(d, "corrige.json"))) { fs.mkdirSync(corrigesUtilisateur(), { recursive: true }); fs.copyFileSync(path.join(d, "corrige.json"), path.join(corrigesUtilisateur(), id + ".json")); }
   return id;
 });
@@ -1077,7 +1077,7 @@ ipcMain.handle("cor:ressources", async (e, id, mode) => {
     : { title: "Ressources fournies aux élèves (archive RAR ou ZIP)", filters: [{ name: "Archives", extensions: ["rar", "zip"] }], properties: ["openFile"] });
   if (r.canceled) return null;
   fs.rmSync(dest, { recursive: true, force: true });
-  if (mode === "dossier") fs.cpSync(r.filePaths[0], dest, { recursive: true });
+  if (mode === "dossier") COR.copierDossier(r.filePaths[0], dest);
   else await COR.extraireArchive(r.filePaths[0], dest);
   let n = 0;
   (function compter(d) { for (const x of fs.readdirSync(d, { withFileTypes: true })) x.isDirectory() ? compter(path.join(d, x.name)) : n++; })(dest);
@@ -1112,17 +1112,17 @@ ipcMain.handle("cor:corriger", async (e, id, o) => {
   const testerAvecRessources = async (f, s, op) => {
     if (!ressources || !op || !op.racine) return testerPage(f, s, op);
     const fusion = path.join(os.tmpdir(), "sti-fusion", propre(id) + "-" + crypto.randomBytes(4).toString("hex"));
-    fs.cpSync(ressources.dossier, fusion, { recursive: true });
+    COR.copierDossier(ressources.dossier, fusion);
     const complets = ressources.fichiers.filter((x) => !fs.existsSync(path.join(op.racine, x)));
-    if (fs.existsSync(op.racine)) fs.cpSync(op.racine, fusion, { recursive: true, force: true });
+    if (fs.existsSync(op.racine)) COR.copierDossier(op.racine, fusion);
     try { const r = await testerPage(path.join(fusion, op.page), s, Object.assign({}, op, { ressources: ressources.dossier })); r.complets = complets.filter((x) => !/\.(png|jpe?g|gif|svg|webp|ico|bmp|mp3|mp4|wav|ogg|webm)$/i.test(x)); return r; }
     finally { fs.rmSync(fusion, { recursive: true, force: true }); }
   };
   const styleCalcule = async (racine, page, regles, feuilles) => {
     if (!ressources) return evaluerStylesPage(path.join(racine, page), regles, feuilles);
     const fusion = path.join(os.tmpdir(), "sti-fusion", propre(id) + "-" + crypto.randomBytes(4).toString("hex"));
-    fs.cpSync(ressources.dossier, fusion, { recursive: true });
-    if (fs.existsSync(racine)) fs.cpSync(racine, fusion, { recursive: true, force: true });
+    COR.copierDossier(ressources.dossier, fusion);
+    if (fs.existsSync(racine)) COR.copierDossier(racine, fusion);
     try { return await evaluerStylesPage(path.join(fusion, page), regles, feuilles); }
     finally { fs.rmSync(fusion, { recursive: true, force: true }); }
   };

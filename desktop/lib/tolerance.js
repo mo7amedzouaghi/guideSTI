@@ -129,6 +129,7 @@ const REGLES = {
   H2: "Datalist reliée au champ sous un autre id",
   H4: "Iframe nommée autrement mais visée par les liens",
   H5: "Faute de frappe dans un texte (2 lettres au plus)",
+  H6: "Fichier renommé mais bien lié (une fois dans la copie)",
   B9: "Centrage obtenu autrement (text-align du conteneur, display:block + margin auto)",
   B10: "Pseudo-classe voisine (:active au lieu de :focus)",
   D5: "Résultat comparé souplement (casse, accents, ponctuation)",
@@ -430,7 +431,7 @@ function variantesProjet(src, pageRel, max) {
 }
 function appliquerVariante(src, dest, x) {
   fs.rmSync(dest, { recursive: true, force: true });
-  fs.cpSync(src, dest, { recursive: true });
+  require("./correcteur.js").copierDossier(src, dest);
   fs.writeFileSync(path.join(dest, x.rel), x.code);
   return dest;
 }
@@ -514,7 +515,7 @@ function scriptsInline(html) { return Array.from(html.matchAll(/<script(?![^>]*\
 /* copie le dossier de l'élève dans dest et y applique les règles activées ; renvoie { parFichier: {rel: [{code, texte}]} } */
 function reparerProjet(src, dest, regles) {
   fs.rmSync(dest, { recursive: true, force: true });
-  fs.cpSync(src, dest, { recursive: true });
+  require("./correcteur.js").copierDossier(src, dest);
   const tous = [];
   (function lister(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) lister(p); else tous.push(p); } })(dest);
   // fichiers ANSI (Windows-1252) : lus correctement, réécrits en UTF-8 avec BOM pour que le navigateur garde les accents

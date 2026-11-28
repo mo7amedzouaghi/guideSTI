@@ -78,9 +78,11 @@ function blocs(php) {
 /* noms des champs des formulaires qui appellent ce fichier (action="x.php") */
 function nomsFormulaire(pages, fichierPhp) {
   const base = String(fichierPhp || "").split("/").pop().toLowerCase(), noms = new Set();
+  noms.methode = "";
   for (const h of pages) for (const f of String(h).matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
     const act = (/action\s*=\s*["']?([^"'\s>]+)/i.exec(f[1]) || [])[1] || "";
     if (act.split("/").pop().toLowerCase() !== base) continue;
+    noms.methode = ((/method\s*=\s*["']?(\w+)/i.exec(f[1]) || [])[1] || "get").toLowerCase();
     for (const n of f[2].matchAll(/\bname\s*=\s*["']?([\w\[\]-]+)/gi)) noms.add(n[1].replace(/\[\]$/, "").toLowerCase());
   }
   return noms;
@@ -107,6 +109,8 @@ function defauts(source, exigence, opts) {
     const cles = Array.from(php.matchAll(/\$_(?:POST|GET|REQUEST)\s*\[\s*["']([\w-]+)["']\s*\]/g)).map((m) => m[1].toLowerCase());
     if (!cles.length) return out;
     const noms = nomsFormulaire(opts.pages || [], opts.fichier);
+    if (noms.methode === "post" && /\$_GET\s*\[/.test(php)) out.push({ montant: 0.25, texte: "$_GET utilisé alors que le formulaire est envoyé en post" });
+    if (noms.methode === "get" && noms.size && /\$_POST\s*\[/.test(php) && !/\$_GET/.test(php)) out.push({ montant: 0.25, texte: "$_POST utilisé alors que le formulaire est envoyé en get" });
     if (noms.size) { const inconnues = [...new Set(cles)].filter((c) => !noms.has(c)); if (inconnues.length) out.push({ montant: Math.min(0.75, 0.25 * inconnues.length), texte: "$_POST[" + inconnues.join(", ") + "] : aucun champ de ce nom dans le formulaire" }); }
     return out;
   }

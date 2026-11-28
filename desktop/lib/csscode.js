@@ -123,7 +123,11 @@ function declTrouvee(decls, prop, val) {
 }
 
 /* ---------- évaluation ---------- */
-const ORDRE = { ok: 4, tolere: 3, pseudo: 2, approx: 1 };
+const ORDRE = { ok: 5, tolere: 4, pseudo: 3, approx: 2, autre: 1 };
+/* éléments des pages visés par un sélecteur simple (balise, #id, .classe, dernier composé d'un sélecteur descendant) */
+function compose(sel) { const m = /^([a-z0-9*]*)(?:#([\w-]+))?((?:\.[\w-]+)*)(?:\[type=["']?(\w+)["']?\])?$/i.exec(String(sel).trim().split(/\s+/).pop()); return m ? { tag: (m[1] || "").toLowerCase(), id: m[2] || "", cls: m[3].split(".").filter(Boolean), type: (m[4] || "").toLowerCase() } : null; }
+function vise(sel, e) { const c = compose(sel); if (!c || (!c.tag && !c.id && !c.cls.length)) return false; return (!c.tag || c.tag === "*" || c.tag === e.tag) && (!c.id || e.attrs.id === c.id) && c.cls.every((k) => (e.attrs.class || "").split(/\s+/).includes(k)) && (!c.type || (e.attrs.type || "").toLowerCase() === c.type); }
+function elementsDe(sel, pages) { const HC = require("./htmlcode.js"), out = []; for (const h of pages) for (const e of HC.parser(h)) if (vise(sel, e)) out.push(e); return out; }
 /* centrage horizontal obtenu autrement (règle B9) : margin-left/right auto, ou text-align:center sur un conteneur de l'élément */
 function centreAutrement(r, blocsEleve, pages) {
   if (r.prop !== "margin" || !/auto/.test(r.val)) return false;
@@ -146,6 +150,12 @@ function evaluer(regles, blocsEleve, pages) {
   return regles.map((r) => {
     const trouves = [];
     for (const b of blocsEleve) for (const s of b.sels) { const q = compareSel(r.sel, s); if (q) trouves.push({ q, b, s }); }
+    // sélecteur attendu absent : les déclarations écrites sous un autre sélecteur qui vise les mêmes éléments
+    // (input au lieu de .bouton) sont évaluées ; seul le sélecteur est compté faux
+    if (!trouves.length && pages && pages.length) {
+      const cibles = elementsDe(r.sel, pages);
+      if (cibles.length) for (const b of blocsEleve) for (const sl of b.sels) if (!/:/.test(sl) && cibles.some((e) => vise(sl, e))) trouves.push({ q: "autre", b, s: sl });
+    }
     if (!trouves.length) return { sel: "absent", decl: "absent", detail: "sélecteur « " + r.sel + " » absent du code" };
     const meilleur = trouves.reduce((x, y) => (ORDRE[y.q] > ORDRE[x.q] ? y : x));
     const decls = [].concat(...trouves.filter((t) => t.q === meilleur.q || true).map((t) => t.b.decl));
@@ -153,7 +163,9 @@ function evaluer(regles, blocsEleve, pages) {
     const autre = !x.ok && centreAutrement(r, blocsEleve, pages);
     const out = { sel: meilleur.q, approx: meilleur.q === "approx" ? meilleur.s : "", decl: x.ok ? "ok" : autre ? "centre" : x.d ? "faux" : "absent" };
     if (autre) { out.detail = "centrage de « " + r.sel + " » obtenu autrement (toléré)"; return out; }
-    out.detail = (meilleur.q === "tolere" ? "sélecteur « " + meilleur.s + " » accepté pour « " + r.sel + " » ; " : meilleur.q === "approx" ? "sélecteur « " + meilleur.s + " » pris pour « " + r.sel + " » ; " : "")
+    if (meilleur.q === "autre") out.detail = "sélecteur « " + meilleur.s + " » au lieu de « " + r.sel + " » ; ";
+    else out.detail = "";
+    out.detail += (meilleur.q === "tolere" ? "sélecteur « " + meilleur.s + " » accepté pour « " + r.sel + " » ; " : meilleur.q === "approx" ? "sélecteur « " + meilleur.s + " » pris pour « " + r.sel + " » ; " : "")
       + (x.ok ? "" : x.d ? r.prop + " : « " + x.d.val + " » au lieu de « " + r.val + " »" : r.prop + " absente de « " + meilleur.s + " »");
     return out;
   });

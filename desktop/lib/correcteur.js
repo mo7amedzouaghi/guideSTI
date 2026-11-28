@@ -154,6 +154,28 @@ function reperesEleves(racine) {
 }
 function nomLisible(n) { return String(n).replace(/\.(zip|rar)$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim(); }
 
+/* Copie récursive en JavaScript pur. fs.cpSync (natif dans Node 22) fait planter Electron sous Windows :
+   l'application se fermait quand on choisissait un DOSSIER (les archives, elles, passaient par l'extraction).
+   Liens symboliques ignorés ; un fichier verrouillé ou illisible est sauté au lieu de tout arrêter. */
+function copierDossier(src, dest, opts) {
+  opts = opts || {};
+  const filtre = opts.filter || (() => true), ecraser = opts.force !== false;
+  let n = 0;
+  (function copier(a, b, prof) {
+    if (prof > 12) return;
+    fs.mkdirSync(b, { recursive: true });
+    let l = [];
+    try { l = fs.readdirSync(a, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of l) {
+      const pa = path.join(a, e.name), pb = path.join(b, e.name);
+      if (e.isSymbolicLink() || !filtre(pa)) continue;
+      if (e.isDirectory()) { if (!/^(node_modules|\.git)$/i.test(e.name)) copier(pa, pb, prof + 1); }
+      else if (e.isFile()) { try { if (ecraser || !fs.existsSync(pb)) { fs.copyFileSync(pa, pb); n++; } } catch (err) { if (opts.journal) opts.journal.push(e.name + " : " + err.message); } }
+    }
+  })(src, dest, 0);
+  return n;
+}
+
 /* Importe les travaux (archives et/ou dossiers) dans dest/ : renvoie la liste des élèves */
 async function importerTravaux(sources, dest) {
   const journal = [];
@@ -162,7 +184,11 @@ async function importerTravaux(sources, dest) {
   const brut = path.join(dest, "_brut");
   for (const s of sources) {
     const st = fs.statSync(s);
-    if (st.isDirectory()) fs.cpSync(s, path.join(brut, path.basename(s)), { recursive: true });
+    if (st.isDirectory()) {
+      // le dossier choisi ne doit pas contenir le dossier du devoir (sinon la copie se recopierait elle-même)
+      if (path.resolve(dest).toLowerCase().startsWith(path.resolve(s).toLowerCase() + path.sep)) throw new Error("Choisissez le dossier des travaux, pas un dossier qui contient les données de l'application.");
+      copierDossier(s, path.join(brut, path.basename(s)), { journal });
+    }
     else if (estArchive(s)) await extraireArchive(s, sources.length > 1 ? path.join(brut, path.basename(s).replace(/\.(zip|rar)$/i, "")) : brut);
     else throw new Error(path.basename(s) + " : choisissez une archive RAR/ZIP ou un dossier.");
   }
@@ -208,7 +234,10 @@ function trouver(fichiers, motif, defaut) {
     const tige = (f) => f.toLowerCase().split("/").pop().replace(/\.\w+$/, "");
     const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
     const proches = memes.map((f) => ({ f, d: tige(f).includes(m[2]) || m[2].includes(tige(f)) && tige(f).length >= 3 ? 0.5 : lev(tige(f), m[2]) })).filter((x) => x.d <= 2).sort((a, b) => a.d - b.d);
-    return proches.length ? [proches[0].f] : [];
+    if (proches.length) return [proches[0].f];
+    // un seul fichier de cette extension dans la copie (code.js au lieu de script.js) : c'est lui
+    const hors = memes.filter((f) => !/(^|\/)(ressources?|_?ressources?bac)\//i.test(f) || memes.length === 1);
+    return memes.length === 1 ? memes : hors.length === 1 ? hors : [];
   }
   return defaut ? fichiers.filter(defaut) : [];
 }
@@ -722,7 +751,10 @@ async function verifier(c, ctx) {
       const approx = vus.map((x, i) => ({ x, r: regles[i] })).filter((o) => o.x.sel === "approx").map((o) => ({ code: "D3", cle: "D3|" + o.x.approx, texte: o.x.detail }));
       const d = approx.length || tolCss.length ? deduire(ctx, approx.concat(tolCss), 0.25 * (approx.length + tolCss.length)) : { retrait: 0 };
       // −0,25 par erreur (sélecteur absent, propriété : valeur fausse ou absente), jamais de fraction de quart de point
-      const selAbsents = new Set(vus.map((x, i) => (x.sel === "absent" ? regles[i].sel : null)).filter(Boolean));
+      // un sélecteur faux ou absent n'est compté qu'une fois dans la copie (comme « application » dans les barèmes officiels)
+      mm.selErr = mm.selErr || new Set();
+      const selAbsents = new Set(vus.map((x, i) => (x.sel === "absent" || x.sel === "autre" ? regles[i].sel : null)).filter((k) => k && !mm.selErr.has(k)));
+      selAbsents.forEach((k) => mm.selErr.add(k));
       const erreurs = selAbsents.size + vus.filter((x) => x.decl !== "ok").length;
       const obtenu = pts - 0.25 * erreurs;
       const nSel = vus.filter((x) => x.sel !== "absent").length, nDecl = vus.filter((x) => x.decl === "ok").length, n = regles.length;
@@ -742,7 +774,7 @@ async function verifier(c, ctx) {
       let meilleur = null;
       for (const p of pages) {
         let h = ""; try { h = fs.readFileSync(path.join(ctx.base, p), "utf8"); } catch (e) { continue; }
-        const v = HTMLCODE.evaluer(lignes, h, { fonctionsJs: fonctionsDuJs(ctx) });
+        const v = HTMLCODE.evaluer(lignes, h, { fonctionsJs: fonctionsDuJs(ctx), fichiers: ctx.fichiers });
         // erreur tolérée (H1, H2, A8, H4, H5) : comptée comme erreur si la règle est décochée
         v.forEach((x) => { (x.codes || []).forEach((k) => { if (!regleActive(ctx, k)) x.erreurs++; }); });
         const e = v.reduce((a, x) => a + (x.erreurs || 0), 0);
@@ -752,7 +784,7 @@ async function verifier(c, ctx) {
       if (autre && meilleur.v.every((x) => x.etat === "absent")) return res(0, "Page « " + c.fichier + " » absente");
       const approx = meilleur.v.filter((x) => x.etat === "approx").map((x) => ({ code: "D3", cle: "D3|" + x.approx, texte: x.detail }));
       // tolérances : une fois par type et par page (H1 classe oubliée), montant réglé dans l'étape 2 (0 = tolérée)
-      meilleur.v.forEach((x) => (x.codes || []).filter((k) => regleActive(ctx, k)).forEach((k) => approx.push(Object.assign({ code: k, type: k + "|" + meilleur.p, cle: k + "|" + meilleur.p, texte: (x.tolerees || []).join(" ; ") }, k === "A8" ? { montant: 0 } : {}))));
+      meilleur.v.forEach((x) => (x.codes || []).filter((k) => regleActive(ctx, k)).forEach((k) => approx.push(Object.assign({ code: k, type: k === "H6" ? "H6" : k + "|" + meilleur.p, cle: k === "H6" ? "H6" : k + "|" + meilleur.p, texte: (x.tolerees || []).join(" ; ") }, k === "A8" ? { montant: 0 } : {}))));
       if (autre) approx.push({ code: "F", type: "PAGE|" + c.fichier, cle: "PAGE|" + c.fichier, montant: 0.25, texte: "contenu de " + c.fichier + " écrit dans " + meilleur.p });
       const d = approx.length ? deduire(ctx, approx, 0.25 * approx.length) : { retrait: 0 };
       const pb = (autre ? ["contenu de « " + c.fichier + " » trouvé dans « " + meilleur.p + " » (−0,25 une fois)"] : []).concat(meilleur.v.filter((x) => x.etat !== "ok" && x.detail).map((x) => x.detail + (x.etat === "tolere" ? " (toléré)" : "")));
@@ -1068,4 +1100,5 @@ async function exporterExcel(fichier, devoir, criteres, eleves, resultats) {
   return fichier;
 }
 
-module.exports = { TOLERANCE, REGLAGES, VERIFS, lireTexte, infoSql, requetesFichier, noteSur20, importerTravaux, fichiersEleve, lireGrille, modeleGrille, chargerVerificateur, verifier, exporterExcel, extraireArchive };
+module.exports = {
+  copierDossier, TOLERANCE, REGLAGES, VERIFS, lireTexte, infoSql, requetesFichier, noteSur20, importerTravaux, fichiersEleve, lireGrille, modeleGrille, chargerVerificateur, verifier, exporterExcel, extraireArchive };

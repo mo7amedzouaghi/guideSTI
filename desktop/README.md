@@ -73,6 +73,14 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.6.5 — import de dossier corrigé, catalogue de 79 erreurs
+
+- **Correction** : choisir un DOSSIER (travaux, ressources) fermait l'application — fs.cpSync (natif dans Node 22) plante Electron sous Windows. Remplacé partout par une copie en JavaScript (liens symboliques ignorés, fichier verrouillé sauté).
+- Catalogue d'erreurs injectées porté à 79 (79/79) : lien sans target, bouton Effacer non reset, .value oubliée, décalage de borne (<= 3 pour « au moins 3 »), message absent de la branche d'erreur, action « puis générer un nouveau défi », boucle au mauvais nombre de tours, Math.round(Math.random()*4) hors tableau, getMonth()+1, $_GET pour un formulaire post…
+- Sélecteur CSS faux ou absent compté une seule fois dans la copie ; déclarations écrites sous un autre sélecteur visant les mêmes éléments (input au lieu de .bouton) évaluées.
+- Nouvelle tolérance H6 : fichier renommé mais bien lié (decor.css, code.js) : −0,25 une fois. Un seul .js dans la copie : c'est lui qui est corrigé.
+- Énoncé Word : rangée de tableau « - Texte en gras ; texte centré » (sans « : ») lue.
+
 ### 1.6.4 — banc d'essai : erreur mesurée
 
 - `tests/correcteur/` : copies parfaites (DC2 SkyTrack, bac 2026 séance 1) et catalogue de 48 erreurs injectées une à une, chacune avec sa pénalité juste. `npm run test:correcteur` vérifie que l'outil retire exactement cette pénalité ; la publication GitHub est bloquée si une seule erreur est mal notée.

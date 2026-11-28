@@ -46,7 +46,33 @@ const DC2 = [
   ["J10", "accolade fermante oubliée dans afficherDate (A2)", 0.25, r("script.js", 'a.substring(2, 4);\n}', 'a.substring(2, 4);\n')],
   ["J11", "calculer vide", 2, r("script.js", /function calculer\(\) \{[\s\S]*$/.source && "function calculer() {", "function calculer() {}\nfunction ancien() {")],
   ["J12", "test du défi inversé (== au lieu de !=)", 0.5, r("script.js", "reponse.toUpperCase() != code", "reponse.toUpperCase() == code")],
-  ["J13", "message reformulé (toléré D4)", 0, r("script.js", '"Nom du pilote invalide : au moins 3 caractères"', '"Le nom doit avoir 3 lettres"')]
+  ["J13", "message reformulé (toléré D4)", 0, r("script.js", '"Nom du pilote invalide : au moins 3 caractères"', '"Le nom doit avoir 3 lettres"')],
+  // ---------- catalogue élargi (erreurs relevées dans les 29 copies du DC2)
+  ["H17", "feuille de style non liée à index.html", 0.25, r("index.html", '  <link rel="stylesheet" href="style.css">\n', "")],
+  ["H18", "script non lié à suivi.html", 0.25, r("suivi.html", '  <script src="script.js"></script>\n', "")],
+  ["H19", "lien Accueil sans target", 0.25, r("index.html", '<a href="accueil.html" target="cadre">', '<a href="accueil.html">')],
+  ["H20", "iframe affichant suivi.html par défaut", 0.25, r("index.html", '<iframe src="accueil.html"', '<iframe src="suivi.html"')],
+  ["H21", "champ durée de type number alors que l'énoncé impose « champ texte »", 0.25, r("suivi.html", '<input type="text" id="duree" class="champ">', '<input type="number" id="duree" class="champ">')],
+  ["H22", "bouton Effacer de type button au lieu de reset", 0.25, r("suivi.html", '<input type="reset" value="Effacer" class="bouton">', '<input type="button" value="Effacer" class="bouton">')],
+  ["H23", "titre « Fiche de vol » en h3 au lieu de h2", 0.25, r("suivi.html", "<h2>Fiche de vol</h2>", "<h3>Fiche de vol</h3>")],
+  ["H24", "id du champ pilote mal orthographié (piloteNom)", 0.25, plusieurs(r("suivi.html", 'id="pilote"', 'id="piloteNom"'), r("script.js", 'getElementById("pilote")', 'getElementById("piloteNom")'))],
+  ["H25", "fichiers renommés decor.css / code.js et bien liés (H6 : −0,25 une fois)", 0.25, (F) => { F["decor.css"] = F["style.css"]; delete F["style.css"]; F["code.js"] = F["script.js"]; delete F["script.js"]; for (const p of ["index.html", "suivi.html", "accueil.html"]) F[p] = F[p].split('href="style.css"').join('href="decor.css"').split('src="script.js"').join('src="code.js"'); }],
+  ["S11", "règle :hover des liens absente (sélecteur 0,25 + déclaration 0,25)", 0.5, r("style.css", "a:hover { background-color: #EEB902; }\n", "")],
+  ["S12", "logo sans coins arrondis", 0.25, r("style.css", "#logo { width: 60px; border-radius: 50%; }", "#logo { width: 60px; }")],
+  ["S13", "résultat en gras oublié", 0.25, r("style.css", "#resultat { font-weight: bold; text-align: center; }", "#resultat { text-align: center; }")],
+  ["S14", "couleur #EEB902 écrite en minuscules (#eeb902)", 0, r("style.css", "a:hover { background-color: #EEB902; }", "a:hover { background-color: #eeb902; }")],
+  ["S15", "largeur des champs en % au lieu de px", 0.25, r("style.css", ".champ { width: 200px; }", ".champ { width: 20%; }")],
+  ["S16", "styles du bouton écrits avec la balise input", 0.25, r("style.css", ".bouton { background-color", "input { background-color")],
+  ["S17", "règle CSS écrite dans un <style> de la page", 0, plusieurs(r("style.css", "#resultat { font-weight: bold; text-align: center; }\n", ""), r("suivi.html", "</head>", "<style>#resultat { font-weight: bold; text-align: center; }</style>\n</head>"))],
+  ["J14", "indice aléatoire hors limites (Math.round(Math.random()*4))", 0.25, r("script.js", "Math.trunc(Math.random() * 4)", "Math.round(Math.random() * 4)")],
+  ["J15", "3 mots tirés au lieu de 4", 0.25, r("script.js", "for (let i = 0; i < 4; i++) {\n    let m", "for (let i = 0; i < 3; i++) {\n    let m")],
+  ["J16", ".value oubliée sur un champ", 0.25, r("script.js", 'let pilote = document.getElementById("pilote").value;\n  let modele = document.getElementById("modele").value;\n  let duree = document.getElementById("duree").value;\n  let reponse', 'let pilote = document.getElementById("pilote");\n  let modele = document.getElementById("modele").value;\n  let duree = document.getElementById("duree").value;\n  let reponse')],
+  ["J17", "comparaison sans tenir compte de la casse oubliée", 0.25, r("script.js", "reponse.toUpperCase() != code", "reponse != code")],
+  ["J18", "borne « au moins 3 » écrite <= 3", 0.25, r("script.js", "pilote.length < 3", "pilote.length <= 3")],
+  ["J19", "pas de message pour le nom invalide", 0.25, r("script.js", '    alert("Nom du pilote invalide : au moins 3 caractères");\n', "")],
+  ["J20", "mois décalé (getMonth() + 1)", 0.25, r("script.js", "mois[d.getMonth()]", "mois[d.getMonth() + 1]")],
+  ["J22", "résultat affiché par alert au lieu du paragraphe", 0.25, r("script.js", 'document.getElementById("resultat").innerHTML = "Vol de "', 'alert("Vol de "')],
+  ["J23", "nouveau défi non regénéré après une mauvaise réponse", 0.25, r("script.js", "    genererDefi();\n    return false;", "    return false;")]
 ];
 
 const BAC2026S1_PHP = [
@@ -58,7 +84,13 @@ const BAC2026S1_PHP = [
   ["P06", "test supprimé : résultat non testé (−0,25) et message affiché sans condition (−0,25)", 0.5, r("evaluation.php", 'if(mysqli_num_rows($x1)==0){ echo "Bijou inexistant"; }\nelse {', 'echo "Bijou inexistant";\n{')],
   ["P07", "INSERT avec une valeur en moins", 0.25, r("evaluation.php", "'$c',now())", "'$c')")],
   ["P08", "pas de boucle while de parcours", 0.25, r("liste.php", "while($l=mysqli_fetch_array($x)){", "$l=mysqli_fetch_array($x);{")],
-  ["P09", "champ affiché inconnu", 0.25, r("liste.php", '$l["description"]', '$l["nom"]')]
+  ["P09", "champ affiché inconnu", 0.25, r("liste.php", '$l["description"]', '$l["nom"]')],
+  ["P10", "colonne inconnue dans l'INSERT avec liste de colonnes", 0.25, r("ajout.php", "insert into bijou values('$id','$d',$p,$po)", "insert into bijou(idBij,descr,prixVente,poids) values('$id','$d',$p,$po)")],
+  ["P11", "deuxième vérification sans WHERE", 0.5, r("evaluation.php", "select * from evaluation where idBij='$b' and idExp='$e'", "select * from evaluation")],
+  ["P12", "insertion de la composition jamais exécutée", 0.5, r("ajout.php", " $res2=mysqli_query($cnx,$req2); }", " }")],
+  ["P13", "message de succès sans condition", 0.25, r("ajout.php", 'if($res){ echo "Ajout effectué avec succès"; } else { echo "Erreur d\'insertion"; }', 'echo "Ajout effectué avec succès"; if(!$res){ echo "Erreur d\'insertion"; }')],
+  ["P14", "$_GET au lieu de $_POST (formulaire en post)", 0.25, r("evaluation.php", '$b=$_POST["idbij"];', '$b=$_GET["idbij"];')],
+  ["P15", "liste sans tableau HTML", 0.25, plusieurs(r("liste.php", 'echo "<table>";\n', ""), r("liste.php", 'echo "</table>";\n', ""), r("liste.php", '"<tr><td>".$l["idBij"]."</td><td>".$l["description"]."</td><td>".$l[2]."</td></tr>"', '$l["idBij"]." ".$l["description"]." ".$l[2]."<br>"'))]
 ];
 
 module.exports = { DC2, BAC2026S1_PHP };

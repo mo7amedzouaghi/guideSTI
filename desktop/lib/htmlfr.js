@@ -26,7 +26,14 @@ function regles(txt) {
   if ((m = /champ\s+(texte|nombre|mot de passe|date|email|adresse mail)\b[^;]*?\bid\s*:\s*([\w-]+)\s*;?\s*(?:classe\s*:\s*([\w-]+))?/i.exec(t))) r.push("input#" + m[2] + (m[3] ? "." + m[3] : "") + "[type=" + TYPES[m[1].toLowerCase()] + "]");
   if ((m = /liste de suggestions d['’]identifiant\s+([\w-]+)/i.exec(t))) r.push("input[list=" + m[1] + "]", "datalist#" + m[1]);
   for (const x of t.matchAll(/«\s*([^»]+)»\s+qui\s+appelle\s+la\s+fonction\s+([A-Za-z_]\w*)\s*\(\)/gi)) r.push("button|input ~ " + x[1] + " ~ onclick*=" + x[2] + "(");
-  for (const x of t.matchAll(/«\s*([^»]+)»\s+qui\s+affiche\s+la\s+page\s+([\w.-]+\.html?)/gi)) r.push("a[href=" + x[2] + "] ~ " + x[1]);
+  // lien affiché dans l'iframe : l'attribut target est exigé
+  const dansCadre = /dans\s+(l['’]\s*|la\s+m[êe]me\s+)?(iframe|cadre)|zone\s+d['’]affichage/i.test(t);
+  for (const x of t.matchAll(/«\s*([^»]+)»\s+qui\s+affiche\s+la\s+page\s+([\w.-]+\.html?)/gi)) r.push("a[href=" + x[2] + "]" + (dansCadre ? "[target]" : "") + " ~ " + x[1]);
+  // bouton qui remet le formulaire à son état initial : type reset
+  for (const x of t.matchAll(/«\s*([^»]+)»\s+qui\s+(?:remet|r[ée]initialise|efface|vide)/gi)) r.push("input|button[type=reset] ~ " + x[1]);
+  // « classe : bouton (pour les deux) » : la classe s'applique aux boutons décrits dans la même exigence
+  const cl = /classe\s*:\s*([\w-]+)\s*\(pour\s+les\s+(?:deux|trois|tous)/i.exec(t);
+  if (cl) for (let i = 0; i < r.length; i++) if (/^(button\|input|input\|button)/.test(r[i])) r[i] = r[i].replace(/^(button\|input|input\|button)/, "$1." + cl[1]);
   // forme « sel ~ texte ~ onclick*=f( » : le 2e « ~ » devient un attribut
   return r.map((l) => { const p = l.split(" ~ "); return p.length === 3 ? p[0] + (/^[\w|]+$/.test(p[0]) ? "" : "") + "[" + p[2].replace("*=", "*=") + "] ~ " + p[1] : l; }).map((l) => l.replace(/^button\|input(\[[^\]]*\]) ~/, "button|input$1 ~")).map((l) => l.replace(/\[onclick\*=([^\]]*)\]/, "[onclick*=$1]"));
 }

@@ -77,12 +77,16 @@ function analyser(code, nom) {
   if (!ast) return { nom, illisible: true };
   const fn = ast.body.find((x) => x.type === "FunctionDeclaration");
   if (!fn) return { nom, illisible: true };
-  const lie = {}, ifs = [], appels = [];
+  const lie = {}, ifs = [], appels = [], sansValeur = new Set();
   let retTrue = false, retFalse = false;
   marcher(fn.body, (n) => {
     // variable liée à un champ, directement ou par une expression qui l'utilise (let n = Number(duree))
     const viaExpr = (e) => { let c = champDe(e); if (!c) marcher(e, (x) => { if (!c && x.type === "Identifier" && lie[x.name]) c = lie[x.name]; }); return c; };
-    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) { const c = viaExpr(n.init); if (c) lie[n.id.name] = c; }
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) {
+      const c = viaExpr(n.init); if (c) lie[n.id.name] = c;
+      // élément lu sans .value (let p = document.getElementById("pilote")) : on compare l'élément, pas sa valeur
+      if (c && champDe(n.init) && !/\.(value|checked|selectedIndex|innerHTML|textContent)\b/.test(src.slice(n.init.start, n.init.end))) sansValeur.add(n.id.name);
+    }
     if (n.type === "AssignmentExpression" && n.left.type === "Identifier") { const c = viaExpr(n.right); if (c) lie[n.left.name] = c; }
     if (n.type === "ReturnStatement" && n.argument && n.argument.type === "Literal") { if (n.argument.value === true) retTrue = true; if (n.argument.value === false) retFalse = true; }
     if (n.type === "CallExpression" && n.callee.type === "Identifier") appels.push(n);
@@ -94,9 +98,14 @@ function analyser(code, nom) {
     const nombres = []; marcher(n.test, (x) => { if (x.type === "Literal" && typeof x.value === "number") nombres.push(x.value); });
     const appelsTest = [];
     marcher(n.test, (x, p) => { if (x.type === "CallExpression" && x.callee.type === "Identifier") appelsTest.push({ nom: x.callee.name, args: x.arguments.map((a) => champDe(a) || (a.type === "Identifier" && lie[a.name]) || null), nie: !!(p && p.type === "UnaryExpression" && p.operator === "!") || (p && p.type === "BinaryExpression" && /^[!=]==?$/.test(p.operator) && [p.left, p.right].some((y) => y.type === "Literal" && y.value === false)) }); });
-    ifs.push({ champs: champsDe(n.test), erreur: signalErreur(n.consequent), nombres, appelsTest, src: src.slice(n.test.start, n.test.end) });
+    const comps = [];
+    marcher(n.test, (x) => { if (x.type === "BinaryExpression" && /^[<>]=?$/.test(x.operator)) { if (x.right.type === "Literal" && typeof x.right.value === "number") comps.push({ op: x.operator, v: x.right.value }); else if (x.left.type === "Literal" && typeof x.left.value === "number") comps.push({ op: { "<": ">", ">": "<", "<=": ">=", ">=": "<=" }[x.operator], v: x.left.value }); } });
+    const idsTest = new Set(); marcher(n.test, (x) => { if (x.type === "Identifier") idsTest.add(x.name); });
+    let message = false; const appelsCons = new Set();
+    marcher(n.consequent, (x) => { if (x.type === "CallExpression" && x.callee.type === "Identifier") { appelsCons.add(x.callee.name); if (x.callee.name === "alert") message = true; } if (x.type === "AssignmentExpression" && x.left.type === "MemberExpression" && /innerHTML|textContent/.test(x.left.property.name || "")) message = true; });
+    ifs.push({ champs: champsDe(n.test), erreur: signalErreur(n.consequent), nombres, appelsTest, comps, idsTest, message, appelsCons, src: src.slice(n.test.start, n.test.end) });
   });
-  return { nom, vide: fn.body.body.length === 0, lie, ifs, retTrue, retFalse, appels };
+  return { nom, src, vide: fn.body.body.length === 0, lie, ifs, retTrue, retFalse, appels, sansValeur };
 }
 
 /* fonctions du fichier : paramètres et « validateur » (retourne une comparaison = true si c'est juste) */
@@ -133,7 +142,28 @@ function defauts(code, nomFn, exigence, deja, remplacee) {
     return out;
   }
   // seulement pour une exigence de contrôle de saisie (« Durée : entier compris entre… ; Message : … »)
+  // vérifications de traitement (fonction décrite par l'énoncé, hors contrôle de saisie)
+  const traitement = () => {
+    const sansMsg = t.replace(/«[^»]*»/g, "");
+    // « 4 mots », « 12 mois » : le nombre doit apparaître (boucle, tableau…)
+    for (const m of sansMsg.matchAll(/\b(\d+)\s+(mots|fois|[ée]l[ée]ments|valeurs|nombres|lettres|tirages)\b/gi)) {
+      const k = Number(m[1]), lits = []; marcher(parser(f.src) || {}, (x) => { if (x.type === "Literal" && typeof x.value === "number") lits.push(x.value); });
+      const L = []; marcher(parser(f.src) || {}, (x) => { if (x.type === "ArrayExpression") L.push(x.elements.length); });
+      // boucle for à bornes fixes : son nombre de tours doit être k
+      const bo = /for\s*\(\s*(?:let|var)?\s*\w+\s*=\s*(\d+)\s*;\s*\w+\s*(<=?)\s*(\d+)\s*;/.exec(f.src);
+      if (bo) { const tours = Number(bo[3]) - Number(bo[1]) + (bo[2] === "<=" ? 1 : 0); if (tours !== k) out.push({ montant: 0.25, texte: "boucle de " + tours + " tours au lieu de " + k + " (" + m[1] + " " + m[2] + ")" }); }
+      else if (!lits.includes(k) && !lits.includes(k - 1) && !L.includes(k)) out.push({ montant: 0.25, texte: m[1] + " " + m[2] + " demandés : ce nombre n'apparaît pas dans " + nomFn + "()" });
+    }
+    // tirage au hasard : Math.round(Math.random() * N) sur un tableau de N éléments déborde (indice N)
+    if (/hasard|al[ée]atoire/i.test(t)) {
+      const L = []; marcher(parser(f.src) || {}, (x) => { if (x.type === "ArrayExpression") L.push(x.elements.length); });
+      for (const m of f.src.matchAll(/Math\.(round|ceil)\s*\(\s*Math\.random\s*\(\s*\)\s*\*\s*(\d+)\s*\)/g)) if (L.some((n) => Number(m[2]) >= n && m[1] === "round" || m[1] === "ceil" && Number(m[2]) >= n)) out.push({ montant: 0.25, texte: "Math." + m[1] + "(Math.random() * " + m[2] + ") peut sortir du tableau (indice " + m[2] + ")" });
+    }
+    // mois : getMonth() va de 0 à 11, un décalage +1 sur l'indice du tableau des mois est faux
+    if (/mois/i.test(t) && /\[\s*[\w.]*getMonth\s*\(\s*\)\s*\+\s*1\s*\]/.test(f.src)) out.push({ montant: 0.25, texte: "mois décalé : getMonth() + 1 utilisé comme indice du tableau des mois" });
+  };
   if (!/au\s+moins|au\s+plus|doit|compris|entier|[ée]gale?s?\b|caract[èe]res|initiales|message|obligatoire|valide|invalide/i.test(t) || libelle.length > 40 || /\(\)/.test(libelle)) {
+    traitement();
     if (f.retFalse && !f.retTrue && !remplacee && !deja.has("retTrue|" + nomFn) && /retourne/i.test(t)) { deja.add("retTrue|" + nomFn); out.push({ montant: 0.25, texte: nomFn + "() ne retourne pas true quand tout est valide" }); }
     return out;
   }
@@ -154,6 +184,22 @@ function defauts(code, nomFn, exigence, deja, remplacee) {
   const vues = new Set(tests.flatMap((i) => i.nombres));
   const manquent = bornes.filter((b) => !vues.has(b) && !vues.has(b - 1) && !vues.has(b + 1));
   if (manquent.length) out.push({ montant: 0.25, texte: "borne " + manquent.join(", ") + " absente du test" });
+  // .value oubliée : le test compare l'élément lui-même
+  if (tests.some((i) => [...i.idsTest].some((v) => f.sansValeur.has(v)))) out.push({ montant: 0.25, texte: ".value oubliée sur le champ « " + champ + " »" });
+  // bornes : « au moins N » → erreur si < N ; « entre a et b » → erreur si < a ou > b (un <= / >= sur la borne est un décalage)
+  const am = /au\s+moins\s+(\d+)/i.exec(sansMsg), en = /entre\s+(\d+)\s+et\s+(\d+)/i.exec(sansMsg);
+  const errC = tests.filter((i) => i.erreur).flatMap((i) => i.comps);
+  const bas = am ? Number(am[1]) : en ? Number(en[1]) : null, haut = en ? Number(en[2]) : null;
+  if (bas !== null && errC.some((c) => c.op === "<=" && c.v === bas)) out.push({ montant: 0.25, texte: "décalage de borne : « <= " + bas + " » refuse la valeur " + bas + " qui est permise" });
+  if (haut !== null && errC.some((c) => c.op === ">=" && c.v === haut)) out.push({ montant: 0.25, texte: "décalage de borne : « >= " + haut + " » refuse la valeur " + haut + " qui est permise" });
+  // message demandé par l'énoncé et absent de la branche d'erreur
+  if (/message/i.test(t) && !tests.some((i) => i.erreur && i.message)) out.push({ montant: 0.25, texte: "aucun message affiché quand « " + champ + " » est invalide" });
+  // action demandée après l'erreur (« puis générer un nouveau défi » → genererDefi())
+  const ap = /puis\s+([^.;]+)/i.exec(sansMsg);
+  if (ap) {
+    const mots = norm(ap[1]);
+    for (const g of Object.keys(fns)) { const toks = g.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/\s+/).filter((w) => w.length > 2); if (g !== nomFn && toks.length >= 2 && toks.every((w) => mots.includes(norm(w).slice(0, 5))) && !tests.some((i) => i.erreur && i.appelsCons.has(g))) out.push({ montant: 0.25, texte: g + "() n'est pas appelée après l'erreur (« puis " + ap[1].trim() + " »)" }); }
+  }
   // « doivent être égales à … » : l'erreur doit être signalée quand c'est DIFFÉRENT ; un test d'égalité seul qui signale l'erreur est inversé
   if (/[ée]gale?s?\s+[àa]\s|identique/i.test(t)) {
     const err = tests.filter((i) => i.erreur);

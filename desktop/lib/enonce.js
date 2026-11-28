@@ -610,7 +610,7 @@ function normaliserTableaux(texte) {
     const c = l.split("\t");
     if (c.length < 2 || c.length > 4) return l;
     const der = c[c.length - 1].trim();
-    if (!/^[-–•]\s/.test(der) || !/\s[-–]\s+\S[^-–]{0,60}:/.test(" " + der.slice(1)) && !/^[-–•]\s+\S[^:]{0,60}:/.test(der)) return l;
+    if (!/^[-–•]\s/.test(der) || c.slice(0, -1).join("").trim().length < 3) return l;
     const items = der.replace(/^[-–•]\s*/, "").split(/\s+[-–]\s+(?=[A-ZÉÈÀa-zéè])/).map((x) => "• " + x.trim());
     const tete = c.slice(0, -1).map((x) => x.trim()).filter(Boolean);
     return tete.join("\n") + "\n" + items.join("\n");

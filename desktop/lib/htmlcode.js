@@ -67,7 +67,10 @@ function evaluer(lignes, html, opts) {
         const v = e.attrs[a.n];
         if (v === undefined) err.push({ t: "attribut " + a.n + " manquant" });
         else if (a.op === "=" && !(["src", "href"].includes(a.n) ? base(v) === base(a.v) : v.trim().toLowerCase() === a.v.trim().toLowerCase())) {
-          const code = a.n === "list" && datalists.has(v) ? "H2" : a.n === "name" && e.tag === "iframe" && cibles.has(v) ? "H4" : a.n === "target" && iframes.has(v) ? "H4" : null;
+          // fichier renommé par l'élève (decor.css, code.js) mais bien lié : règle H6, une seule fois dans la copie
+          const ext = (/\.(\w+)$/.exec(a.v) || [])[1];
+          const renomme = ["href", "src"].includes(a.n) && ext && (opts.fichiers || []).some((f) => f.split("/").pop().toLowerCase() === base(v)) && new RegExp("\\." + ext + "$", "i").test(v) && !/^(img|iframe|a)$/.test(e.tag);
+          const code = renomme ? "H6" : a.n === "list" && datalists.has(v) ? "H2" : a.n === "name" && e.tag === "iframe" && cibles.has(v) ? "H4" : a.n === "target" && iframes.has(v) ? "H4" : null;
           err.push({ t: a.n + " : « " + v + " » au lieu de « " + a.v + " »", code });
         }
         else if (a.op === "*=" && !v.toLowerCase().replace(/\s+/g, "").includes(a.v.toLowerCase().replace(/\s+/g, ""))) {
