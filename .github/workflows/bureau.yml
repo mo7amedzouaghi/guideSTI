@@ -6,6 +6,9 @@ name: Application bureau
 on:
   push:
     tags: ["bureau-v*"]
+    # nouvelle version dans desktop/package.json poussée sur main → construction et publication automatiques
+    branches: [main]
+    paths: ["desktop/package.json"]
   workflow_dispatch:
 
 permissions:
