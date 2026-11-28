@@ -185,6 +185,11 @@ function fichiersEleve(dossier, isoles) {
   })(dossier, 0);
   return res.sort();
 }
+function fonctionsDuJs(ctx) {
+  const mm = ctx.memo || (ctx.memo = {});
+  if (!mm.fonctionsJs) { mm.fonctionsJs = new Set(); for (const f of (ctx.fichiers || []).filter((x) => /\.js$/i.test(x))) { try { for (const m of fs.readFileSync(path.join(ctx.base, f), "utf8").matchAll(/function\s+([A-Za-z_$][\w$]*)/g)) mm.fonctionsJs.add(m[1]); } catch (e) {} } }
+  return mm.fonctionsJs;
+}
 function levenshtein(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 function motifFichier(motif) {
   const m = String(motif || "").trim().toLowerCase();
@@ -687,10 +692,17 @@ async function verifier(c, ctx) {
         const lus = [];
         for (const f of ctx.fichiers) if (/\.(css|html?)$/i.test(f)) { try { lus.push({ html: /\.html?$/i.test(f), texte: fs.readFileSync(path.join(ctx.base, f), "utf8") }); } catch (e) {} }
         mm.cssCode = CSSCODE.lireSources(lus);
+        mm.cssPages = lus.filter((x) => x.html).map((x) => x.texte);
       }
-      const vus = CSSCODE.evaluer(regles, mm.cssCode);
+      const vus = CSSCODE.evaluer(regles, mm.cssCode, mm.cssPages);
+      // B9 centrage obtenu autrement, B10 :active pour :focus — tolérés si la règle est cochée, sinon erreurs
+      const tolCss = [];
+      vus.forEach((x) => {
+        if (x.decl === "centre") { if (regleActive(ctx, "B9")) { x.decl = "ok"; tolCss.push({ code: "B9", type: "B9", cle: "B9|" + x.detail, texte: x.detail }); } else x.decl = "faux"; }
+        if (x.sel === "pseudo") { if (regleActive(ctx, "B10")) { x.sel = "tolere"; tolCss.push({ code: "B10", type: "B10", cle: "B10", texte: "pseudo-classe voisine (:active / :focus)" }); } else { x.sel = "absent"; x.decl = "absent"; } }
+      });
       const approx = vus.map((x, i) => ({ x, r: regles[i] })).filter((o) => o.x.sel === "approx").map((o) => ({ code: "D3", cle: "D3|" + o.x.approx, texte: o.x.detail }));
-      const d = approx.length ? deduire(ctx, approx, 0.25) : { retrait: 0 };
+      const d = approx.length || tolCss.length ? deduire(ctx, approx.concat(tolCss), 0.25 * (approx.length + tolCss.length)) : { retrait: 0 };
       // −0,25 par erreur (sélecteur absent, propriété : valeur fausse ou absente), jamais de fraction de quart de point
       const selAbsents = new Set(vus.map((x, i) => (x.sel === "absent" ? regles[i].sel : null)).filter(Boolean));
       const erreurs = selAbsents.size + vus.filter((x) => x.decl !== "ok").length;
@@ -712,15 +724,20 @@ async function verifier(c, ctx) {
       let meilleur = null;
       for (const p of pages) {
         let h = ""; try { h = fs.readFileSync(path.join(ctx.base, p), "utf8"); } catch (e) { continue; }
-        const v = HTMLCODE.evaluer(lignes, h), e = v.reduce((a, x) => a + (x.erreurs || 0), 0);
+        const v = HTMLCODE.evaluer(lignes, h, { fonctionsJs: fonctionsDuJs(ctx) });
+        // erreur tolérée (H1, H2, A8, H4, H5) : comptée comme erreur si la règle est décochée
+        v.forEach((x) => { (x.codes || []).forEach((k) => { if (!regleActive(ctx, k)) x.erreurs++; }); });
+        const e = v.reduce((a, x) => a + (x.erreurs || 0), 0);
         if (!meilleur || e < meilleur.e) meilleur = { v, e, p };
       }
       if (!meilleur) return res(0, "Page illisible");
       if (autre && meilleur.v.every((x) => x.etat === "absent")) return res(0, "Page « " + c.fichier + " » absente");
       const approx = meilleur.v.filter((x) => x.etat === "approx").map((x) => ({ code: "D3", cle: "D3|" + x.approx, texte: x.detail }));
+      // tolérances : une fois par type et par page (H1 classe oubliée), montant réglé dans l'étape 2 (0 = tolérée)
+      meilleur.v.forEach((x) => (x.codes || []).filter((k) => regleActive(ctx, k)).forEach((k) => approx.push(Object.assign({ code: k, type: k + "|" + meilleur.p, cle: k + "|" + meilleur.p, texte: (x.tolerees || []).join(" ; ") }, k === "A8" ? { montant: 0 } : {}))));
       if (autre) approx.push({ code: "F", type: "PAGE|" + c.fichier, cle: "PAGE|" + c.fichier, montant: 0.25, texte: "contenu de " + c.fichier + " écrit dans " + meilleur.p });
       const d = approx.length ? deduire(ctx, approx, 0.25 * approx.length) : { retrait: 0 };
-      const pb = (autre ? ["contenu de « " + c.fichier + " » trouvé dans « " + meilleur.p + " » (−0,25 une fois)"] : []).concat(meilleur.v.filter((x) => x.etat !== "ok" && x.detail).map((x) => x.detail));
+      const pb = (autre ? ["contenu de « " + c.fichier + " » trouvé dans « " + meilleur.p + " » (−0,25 une fois)"] : []).concat(meilleur.v.filter((x) => x.etat !== "ok" && x.detail).map((x) => x.detail + (x.etat === "tolere" ? " (toléré)" : "")));
       const o = res(pts - 0.25 * meilleur.e - d.retrait, pb.length ? meilleur.e + " erreur(s) dans " + meilleur.p + " — " + pb.slice(0, 3).join(" ; ") : "Conforme (" + meilleur.p + ")");
       if (autre || approx.length || meilleur.v.some((x) => x.etat === "absent")) o.revoir = true;
       return o;

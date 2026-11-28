@@ -73,6 +73,12 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.6.2 — tolérances validées par le professeur
+
+- Nouvelles règles de tolérance (étape 2, cochées par défaut) : H1 classe oubliée sur un champ (−0,25 une fois par page), H2 datalist reliée sous un autre id, A8 nom de fonction cohérent entre HTML et JS (pénalisé une seule fois, côté JS), H4 iframe nommée autrement mais visée par les liens, H5 faute de frappe dans un texte (2 lettres au plus), B9 centrage obtenu autrement, B10 :active au lieu de :focus.
+- Restent pénalisés : texte incomplet, valeur sans unité, padding dans le mauvais ordre, règle sur le mauvais élément, nom de classe voisin (D3 une fois).
+- DC2 4SI1 (29 copies) : écart moyen 0,98 point sur 20 avec la correction du professeur (19 copies à 1 point près).
+
 ### 1.6.1 — logique PHP / SQL
 
 - Nouveau module `lib/phplogique.js` (lecture du code, sans serveur) : clés $_POST comparées aux name du formulaire qui appelle le fichier, connexion avec nom de base, requête (commande, table, colonnes du schéma de l'énoncé, nombre de valeurs, WHERE, ORDER BY, exécution par mysqli_query), résultat testé (mysqli_num_rows / fetch), message affiché sous condition, boucle while … mysqli_fetch, champs affichés existants.

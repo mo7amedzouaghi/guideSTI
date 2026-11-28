@@ -62,7 +62,11 @@ function compareSel(attendu, eleve) {
   const A = normSel(attendu), S = normSel(eleve);
   if (A === S) return "ok";
   const a = parties(A), s = parties(S);
-  if (a.etat !== s.etat) return null;                      // :hover / :focus doivent correspondre
+  if (a.etat !== s.etat) {                                  // :hover / :focus doivent correspondre (:active toléré pour :focus, règle B10)
+    const v = [":focus", ":active", ":focus-visible"];
+    if (v.includes(a.etat) && v.includes(s.etat) && (a.base === s.base || compareSel(a.base, s.base))) return "pseudo";
+    return null;
+  }
   if (a.base === s.base) return "ok";
   // éléments équivalents pour la correction : la page (body, html, *), le menu (nav, menu, nav ul), les liens du menu (a, li)
   const EQ = [["body", "html", "*"], ["nav", "menu", "nav ul", "menu ul"], ["a", "li", "nav a", "nav li", "nav ul li", "menu a", "menu li", "li a", "ul li a"]];
@@ -119,8 +123,26 @@ function declTrouvee(decls, prop, val) {
 }
 
 /* ---------- évaluation ---------- */
-const ORDRE = { ok: 3, tolere: 2, approx: 1 };
-function evaluer(regles, blocsEleve) {
+const ORDRE = { ok: 4, tolere: 3, pseudo: 2, approx: 1 };
+/* centrage horizontal obtenu autrement (règle B9) : margin-left/right auto, ou text-align:center sur un conteneur de l'élément */
+function centreAutrement(r, blocsEleve, pages) {
+  if (r.prop !== "margin" || !/auto/.test(r.val)) return false;
+  const decl = (sel) => [].concat(...blocsEleve.filter((b) => b.sels.some((x) => compareSel(sel, x))).map((b) => b.decl));
+  const d = decl(r.sel);
+  if (["margin-left", "margin-right"].every((p) => d.some((x) => x.prop === p && /auto/.test(x.val))) || d.some((x) => x.prop === "margin" && quatre(x.val)[1] === "auto" && quatre(x.val)[3] === "auto")) return true;
+  if (!pages || !pages.length) return false;
+  const HC = require("./htmlcode.js");
+  const m = /^([a-z0-9]*)(?:#([\w-]+))?(?:\.([\w-]+))?$/i.exec(r.sel.trim()); if (!m) return false;
+  for (const h of pages) for (const e of HC.parser(h)) {
+    if ((m[1] && e.tag !== m[1].toLowerCase()) || (m[2] && e.attrs.id !== m[2]) || (m[3] && !(e.attrs.class || "").split(/\s+/).includes(m[3]))) continue;
+    for (let p = e.parent; p && p.tag !== "#root"; p = p.parent) {
+      const sels = [p.tag].concat(p.attrs.id ? ["#" + p.attrs.id] : [], (p.attrs.class || "").split(/\s+/).filter(Boolean).map((c) => "." + c));
+      if (sels.some((sl) => decl(sl).some((x) => x.prop === "text-align" && /center/i.test(x.val)))) return true;
+    }
+  }
+  return false;
+}
+function evaluer(regles, blocsEleve, pages) {
   return regles.map((r) => {
     const trouves = [];
     for (const b of blocsEleve) for (const s of b.sels) { const q = compareSel(r.sel, s); if (q) trouves.push({ q, b, s }); }
@@ -128,7 +150,9 @@ function evaluer(regles, blocsEleve) {
     const meilleur = trouves.reduce((x, y) => (ORDRE[y.q] > ORDRE[x.q] ? y : x));
     const decls = [].concat(...trouves.filter((t) => t.q === meilleur.q || true).map((t) => t.b.decl));
     const x = declTrouvee(decls, r.prop, r.val);
-    const out = { sel: meilleur.q, approx: meilleur.q === "approx" ? meilleur.s : "", decl: x.ok ? "ok" : x.d ? "faux" : "absent" };
+    const autre = !x.ok && centreAutrement(r, blocsEleve, pages);
+    const out = { sel: meilleur.q, approx: meilleur.q === "approx" ? meilleur.s : "", decl: x.ok ? "ok" : autre ? "centre" : x.d ? "faux" : "absent" };
+    if (autre) { out.detail = "centrage de « " + r.sel + " » obtenu autrement (toléré)"; return out; }
     out.detail = (meilleur.q === "tolere" ? "sélecteur « " + meilleur.s + " » accepté pour « " + r.sel + " » ; " : meilleur.q === "approx" ? "sélecteur « " + meilleur.s + " » pris pour « " + r.sel + " » ; " : "")
       + (x.ok ? "" : x.d ? r.prop + " : « " + x.d.val + " » au lieu de « " + r.val + " »" : r.prop + " absente de « " + meilleur.s + " »");
     return out;
