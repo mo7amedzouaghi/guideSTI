@@ -27,7 +27,7 @@ async function noter(grille, dossier, filtre) {
       n++;
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mut-"));
       for (const f of fs.readdirSync(path.join(ici, "parfaite"))) fs.copyFileSync(path.join(ici, "parfaite", f), path.join(tmp, f));
-      const F = {}; for (const f of fs.readdirSync(tmp)) if (/\.(html|css|js|php)$/.test(f)) F[f] = fs.readFileSync(path.join(tmp, f), "utf8");
+      const F = {}; for (const f of fs.readdirSync(tmp)) if (/\.(html|css|js|php)$/.test(f)) F[f] = fs.readFileSync(path.join(tmp, f), "utf8").replace(/\r\n/g, "\n");   // dépôt extrait sous Windows : fins de ligne CRLF
       try { muter(F); } catch (e) { console.log("  " + id + " ⚠ " + e.message); continue; }
       for (const f in F) fs.writeFileSync(path.join(tmp, f), F[f]);
       const r = await noter(grille, tmp, s.filtre), perdu = Math.round((max - r.t) * 100) / 100, bon = Math.abs(perdu - attendu) < 0.01;

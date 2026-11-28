@@ -15,7 +15,8 @@
     "dist:complet": "node scripts/construire.js complet",
     "dist:eleve": "node scripts/construire.js eleve",
     "dist": "node scripts/construire.js complet && node scripts/construire.js eleve",
-    "test:correcteur": "node tests/correcteur/lancer.js"
+    "test:correcteur": "node tests/correcteur/lancer.js",
+    "test": "node tests/correcteur/lancer.js"
   },
   "devDependencies": {
     "electron": "^38.0.0",
