@@ -73,6 +73,12 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.5.8 — énoncés Word et copies réelles
+
+- Énoncé Word (.docx) : numéros « A.1 » collés au texte, barème « A.1 0,75 » dans une cellule, tableaux CSS « - propriété - propriété » lus comme dans le PDF (règles sélecteur + propriété : valeur).
+- « Au chargement de la page, appeler … » contrôlé sur le code (onload) ; iframe affichée par défaut ; tableau de n lignes.
+- JS : fonction demandée écrite sous un autre nom → code évalué quand même (−0,25 une fois) ; fonction vide → 0 ; message imposé contrôlé (accents tolérés) ; « majuscules ou minuscules » = toLowerCase ou toUpperCase.
+
 ### 1.5.7 — sujets pratiques 2025 et 2026
 
 - Grille de l'énoncé lue dans les deux formats officiels : un total par question (2026) ou par sous-question avec « Respect des consignes » (2025) ; parties « Étape 1/2 » ou « Partie A/B ».

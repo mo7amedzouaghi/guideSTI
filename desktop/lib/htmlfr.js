@@ -19,6 +19,9 @@ function regles(txt) {
   for (const x of t.matchAll(/[ée]l[ée]ment en ligne vide d['’]identifiant\s+([\w-]+)/gi)) r.push(P("" + ENLIGNE + "#" + x[1]) + " ~ ");
   if ((m = /iframe d['’]identifiant et de nom\s+([\w-]+)/i.exec(t))) r.push(P("iframe#" + m[1] + "[name=" + m[1] + "]"));
   else if ((m = /iframe d['’]identifiant\s+([\w-]+)/i.exec(t))) r.push(P("iframe#" + m[1]));
+  if ((m = /chargement\s+de\s+la\s+page[^.]*?fonction\s+([A-Za-z_]\w*)\s*\(/i.exec(t))) r.push("body[onload*=" + m[1] + "(]");
+  if ((m = /(?:par\s+d[ée]faut|initialement)[^.]*?affiche\s+la\s+page\s+([\w.-]+\.html?)/i.exec(t))) r.push("iframe[src=" + m[1] + "]");
+  if ((m = /tableau\s+de\s+(\d+)\s+lignes/i.exec(t))) r.push("form table", "table tr", "table td");
   if (/\bun formulaire\b/i.test(t)) r.push("form");
   if ((m = /champ\s+(texte|nombre|mot de passe|date|email|adresse mail)\b[^;]*?\bid\s*:\s*([\w-]+)\s*;?\s*(?:classe\s*:\s*([\w-]+))?/i.exec(t))) r.push("input#" + m[2] + (m[3] ? "." + m[3] : "") + "[type=" + TYPES[m[1].toLowerCase()] + "]");
   if ((m = /liste de suggestions d['’]identifiant\s+([\w-]+)/i.exec(t))) r.push("input[list=" + m[1] + "]", "datalist#" + m[1]);

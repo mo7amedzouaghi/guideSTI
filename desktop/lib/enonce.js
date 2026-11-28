@@ -141,7 +141,7 @@ const RX_PARTIE = /^\s*(exercice|partie|activit[ée]|[ée]tape|probl[èe]me|situ
 const RX_QUESTION = /^\s*(?:question\s*|q\s*)?(\d{1,2})\s*(?:[).\-–:°\/]|\s-)\s*(?=[^\d\s.,])(.+)$/i;
 const RX_QSOUS = /^\s*(?:q\s*)?(\d{1,2})\s*[.\-]?\s*([a-h])\s*[).\-–\/]\s*(.+)$/i;
 const RX_SOUS = /^\s*([a-h])\s*[).\-–\/]\s+(.+)$/;
-const RX_QLETTRE = /^\s*([A-Ha-h])\s*\.\s*(\d{1,2})(?:\s*[).:\-–]\s*|\s+(?=\S)|\s*$)(.*)$/;
+const RX_QLETTRE = /^\s*([A-Ha-h])\s*\.\s*(\d{1,2})(?:\s*[).:\-–]\s*|\s+(?=\S)|(?=[A-Za-zÀ-ÿ«"“])|\s*$)(.*)$/;
 const RX_BAREME = /^\s*(grille\s+d.?\s*[ée]valuation|bar[èe]me(\s+de\s+notation)?|r[ée]partition\s+des\s+points)\b/i;
 const RX_FIN = /^\s*(bon\s+travail|bonne\s+(chance|r[ée]ussite)|annexe\s*(:|$)|fin\s+du\s+sujet)/i;
 
@@ -424,7 +424,7 @@ function lireTableauBareme(lignes) {
   const ENT_Q = /^(questions?|exercices?|parties?|q|n\s*°|num[ée]ros?|activit[ée]s?|[ée]tapes?)$/i, ENT_P = /^(bar[èe]mes?|points?|pts|notes?|nombre\s+de\s+points|nb\.?\s*(de\s+)?points)$/i;
   const rangs = lignes.map(cellules).filter((c) => c.length);
   // e) tableau de fin de devoir : une étiquette « A.1 » puis ses points (même cellule, ligne suivante ou colonne suivante)
-  const RX_LQ = /^[A-H]\s*[.\-]\s*\d{1,2}(?:\s*[.\-]?\s*[a-h])?$/i, plat = [].concat(...rangs), pe = [];
+  const RX_LQ = /^[A-H]\s*[.\-]\s*\d{1,2}(?:\s*[.\-]?\s*[a-h])?$/i, plat = [].concat(...rangs.map((r) => [].concat(...r.map((c) => (/^[A-H]\s*[.\-]\s*\d{1,2}\s+\d/i.test(c) ? c.split(/\s+/) : [c]))))), pe = [];
   for (let k = 0; k + 1 < plat.length; k++) if (RX_LQ.test(plat[k]) && nombre(plat[k + 1]) !== null) { pe.push(paire(plat[k], nombre(plat[k + 1]))); k++; }
   if (pe.length >= 3) return pe;
   // a) tableau vertical : une ligne par question, « étiquette | points » (« 1 | 2 », « 3.a | 1,5 », « Exercice 2 | 6 pts »)
@@ -508,6 +508,16 @@ function motifsJs(txt) {
   for (const x of txt.matchAll(/\b([A-Za-z_]\w*)\(\)/g)) m.push("function " + x[1] + "(");
   for (const x of txt.matchAll(/variable\s+globale\s+([A-Za-z_]\w*)/gi)) m.push("/^(let|var)\\s+" + x[1] + "\\b/m");
   for (const [re, motif] of JS_MOTS) if (re.test(txt)) m.push(motif);
+  // message imposé par l'énoncé : ses premiers mots doivent figurer dans le code (accents et espaces ignorés)
+  for (const x of txt.matchAll(/message\s*:?\s*«\s*([^»]{4,})»/gi)) {
+    const mots = x[1].normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^A-Za-z0-9]+/).filter((w) => w.length > 2).slice(0, 2);
+    const acc = (w) => w.replace(/e/gi, "[eéèêë]").replace(/a/gi, "[aàâ]").replace(/i/gi, "[iîï]").replace(/o/gi, "[oô]").replace(/u/gi, "[uùû]").replace(/c/gi, "[cç]");
+    if (mots.length >= 2) m.push("/" + mots.map(acc).join("\\W+(?:\\S{1,3}\\W+)?") + "/i");
+  }
+  // « majuscules ou minuscules » : comparaison sans tenir compte de la casse (l'une ou l'autre méthode)
+  if (/majuscules?\s+ou\s+minuscules?|minuscules?\s+ou\s+majuscules?/i.test(txt)) return m.filter((x) => !/^\.to(Lower|Upper)Case\($/.test(x)).concat(["/\\.to(Lower|Upper)Case\\s*\\(/"]);
+  // texte « écrit en minuscules » (donnée à afficher) : un tableau déjà en minuscules suffit
+  if (/[ée]crit\s+en\s+[^.;]{0,20}minuscules|en\s+minuscules\s*,/i.test(txt)) return m.map((x) => (x === ".toLowerCase(" ? "/\\.toLowerCase\\s*\\(|[\"'](janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)[\"']/" : x));
   return m;
 }
 const libelleGroupe = (items) => {
@@ -569,6 +579,8 @@ function exigences(n) {
   let parts = coupe(ph, /\s*;\s+|\s+puis\s+|\s+et\s+(?=«[^»]*»\s+qui\b)|\.\s+(?=[A-ZÉÈÀ])|\s+(?=suivi\s+d['’e])|\s+et\s+(?=(?:le|la|l['’]|un|une)\s*(?:titre|paragraphe|image|bouton|lien|menu|pied|texte|iframe)\b)/);
   const VERBES = "afficher|calculer|g[ée]n[ée]rer|retourner|appeler|v[ée]rifier|tester|stocker|d[ée]clarer|cr[ée]er|renvoyer|mettre|modifier|demander|relier|donner";
   parts = [].concat(...parts.map((x) => coupe(x, new RegExp(",\\s+(?=(?:les\\s+|la\\s+|le\\s+|l['’]\\s*)?(?:" + VERBES + ")\\b)", "i"))));
+  // complément circonstanciel seul (« Au chargement de la page », « Au clic ») : rattaché à l'exigence qui suit
+  for (let i = 0; i + 1 < parts.length; i++) if (/^(au|à|lors(?:qu)?|quand|d[èe]s|apr[èe]s)\b/i.test(parts[i]) && parts[i].length < 50 && !new RegExp("\\b(" + VERBES + ")\\b", "i").test(parts[i])) { parts.splice(i, 2, parts[i] + ", " + parts[i + 1]); i--; }
   return parts.map((x) => ({ sujet: "", texte: x }));
 }
 // répartition au quart de point (plus grand reste) ; si trop d'exigences pour les points, des exigences voisines sont regroupées
@@ -590,8 +602,21 @@ function partager(items, P, min) {
 }
 
 /* texte → { criteres, total, source, remarques } */
+/* tableau « N° | Élément | - prop : val - prop : val » (Word : une ligne par rangée) → présentation du PDF (une puce par ligne) */
+function normaliserTableaux(texte) {
+  return String(texte || "").split("\n").map((l) => {
+    const c = l.split("\t");
+    if (c.length < 2 || c.length > 4) return l;
+    const der = c[c.length - 1].trim();
+    if (!/^[-–•]\s/.test(der) || !/\s[-–]\s+\S[^-–]{0,60}:/.test(" " + der.slice(1)) && !/^[-–•]\s+\S[^:]{0,60}:/.test(der)) return l;
+    const items = der.replace(/^[-–•]\s*/, "").split(/\s+[-–]\s+(?=[A-ZÉÈÀa-zéè])/).map((x) => "• " + x.trim());
+    const tete = c.slice(0, -1).map((x) => x.trim()).filter(Boolean);
+    return tete.join("\n") + "\n" + items.join("\n");
+  }).join("\n");
+}
 function analyser(texte, opts) {
   opts = opts || {};
+  texte = normaliserTableaux(texte);
   const { racine, bareme } = structure(texte);
   // pas de partie ni de question repérée : une seule ligne à noter
   racine.enfants = racine.enfants.filter((p) => p.enfants.length || p.pts !== null || (p.texte || "").trim().length > 20 || !p.implicite);
@@ -712,8 +737,8 @@ function analyser(texte, opts) {
           }
         }
         // HTML : éléments retrouvés dans l'arbre de la page (balise, id, classe, attributs, parent, texte)
-        if (!jsPartie && /\.html?$/i.test(fichier || "")) {
-          const hr = HTMLFR.regles(txt);
+        if (!jsPartie && (/\.html?$/i.test(fichier || "") || (!motifs.length && page))) {
+          const hr = HTMLFR.regles(txt); if (!fichier || !/\.html?$/i.test(fichier)) fichier = page;
           if (hr.length) { crit({ critere: libelleCourt(libelleGroupe(g.items)), points: g.points, verif: "html", fichier, param: hr.join("\n"), exigence: libelleGroupe(g.items) }); return; }
         }
         crit({ critere: libelleCourt(libelleGroupe(g.items)), points: g.points, verif: motifs.length ? "contient" : "manuel", fichier, param: motifs.join(" | "), exigence: libelleGroupe(g.items) });

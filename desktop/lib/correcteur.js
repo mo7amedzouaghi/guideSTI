@@ -560,8 +560,12 @@ async function verifier(c, ctx) {
         return trouves.length ? res(0, "Interdit trouvé : " + trouves.map((m) => m.m).join(", ")) : res(pts, "Aucun élément interdit");
       }
       // tolérant : espaces, guillemets et casse ignorés ; nom mal orthographié = crédit avec pénalité
+      // fonction demandée absente : le code écrit dans une autre fonction est évalué quand même (−0,25 une seule fois)
+      const absentes = new Set(mo.filter((m) => m.portee && extraireFonction(tout, m.portee) === null).map((m) => m.portee));
+      const fnAbs = (m) => { const f = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m); return f && absentes.has(f[1]) ? f[1] : ""; };
       const r = mo.map((m) => {
-        const cible = m.portee ? extraireFonction(tout, m.portee) || "" : tout;
+        if (fnAbs(m)) return { m: m.m, score: 0, fonctionAbsente: fnAbs(m) };
+        const cible = m.portee ? (absentes.has(m.portee) ? tout : extraireFonction(tout, m.portee) || "") : tout;
         const x = Object.assign({ m: m.m }, TOL.chercherMotif(m.portee ? m.m2 : m.m, cible, c.verif === "contient" && regleActive(ctx, "C1") ? 0.5 : 0));
         // B4 : même valeur écrite autrement (red / #ff0000, bold / 700)
         if (!x.score && c.verif === "contient" && regleActive(ctx, "B4")) {
@@ -570,8 +574,15 @@ async function verifier(c, ctx) {
         }
         return x;
       });
+      // fonction présente mais vide : rien à évaluer dans ce critère
+      const vides = [...new Set(mo.filter((m) => m.portee).map((m) => m.portee))].filter((f) => { const b = extraireFonction(tout, f); return b !== null && !/\{[\s\S]*\S[\s\S]*\}/.test(b.replace(/^[^{]*/, "").replace(/^\{|\}$/g, "").trim() ? b.slice(b.indexOf("{")) : "{}") ; });
+      if (c.verif === "contient" && vides.length) return res(0, "Fonction " + vides.join(", ") + "() vide : rien à évaluer");
       if (c.verif === "contient") {
         const part = pts / r.length, exacts = r.filter((x) => x.score === 1).length, approx = r.filter((x) => x.score > 0 && x.score < 1);
+        // la fonction n'existe pas mais son travail est fait ailleurs : la ligne « function x( » est accordée avec −0,25 (une fois par copie)
+        let fa0 = { retrait: 0 };
+        const ailleurs = r.filter((x) => x.fonctionAbsente && r.some((y) => !y.fonctionAbsente && y.score > 0));
+        if (ailleurs.length) { ailleurs.forEach((x) => { x.score = 1; }); fa0 = deduire(ctx, ailleurs.map((x) => ({ code: "F", type: "FN|" + x.fonctionAbsente, cle: "FN|" + x.fonctionAbsente, montant: 0.25, texte: "fonction " + x.fonctionAbsente + "() absente : travail écrit dans une autre fonction" })), part * ailleurs.length); }
         let manque = r.filter((x) => !x.score).map((x) => x.m);
         const d = approx.length ? deduire(ctx, approx.map((x) => ({ code: x.code || "C1", type: x.code === "B4" ? "B4" : undefined, texte: x.detail })), part * approx.length) : { retrait: 0 };
         // attribut / propriété manquant : −0,25 (réglable) au lieu de perdre toute la part, si le travail existe
@@ -581,8 +592,10 @@ async function verifier(c, ctx) {
           fa = deduire(ctx, attrs.map((x) => ({ code: "F", type: "F|" + x.toLowerCase(), cle: "F|" + x.toLowerCase(), montant: Math.min(part, Number(R.attribut)), texte: x })), part * attrs.length);
           manque = manque.filter((x) => !attrs.includes(x));
         }
-        const o = res(part * (exacts + approx.length + attrs.length) - d.retrait - fa.retrait, (manque.length ? "Manque : " + manque.join(", ") : attrs.length ? "Le reste est présent" : "Tout est présent") + (attrs.length ? " — attribut(s) manquant(s) : " + attrs.join(", ") + texteRetrait(fa) : "") + (approx.length ? " — accepté : " + approx.map((x) => x.detail).join(" ; ") + texteRetrait(d) : ""));
-        if (approx.length || attrs.length) o.revoir = true;
+        const exacts2 = r.filter((x) => x.score === 1).length;
+        const o = res(part * (exacts2 + approx.length + attrs.length) - d.retrait - fa.retrait - fa0.retrait, (manque.length ? "Manque : " + manque.join(", ") : attrs.length ? "Le reste est présent" : "Tout est présent") + (attrs.length ? " — attribut(s) manquant(s) : " + attrs.join(", ") + texteRetrait(fa) : "") + (approx.length ? " — accepté : " + approx.map((x) => x.detail).join(" ; ") + texteRetrait(d) : ""));
+        if (ailleurs.length) o.justif += " — " + ailleurs.map((x) => "fonction " + x.fonctionAbsente + "() absente : code évalué dans une autre fonction (−0,25)").join(" ; ");
+        if (approx.length || attrs.length || ailleurs.length) o.revoir = true;
         return o;
       }
       const interdits = r.filter((x) => x.score === 1).map((x) => x.m);
