@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Suivi de vol</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js"></script>
+</head>
+<body onload="genererDefi()">
+  <h2>Fiche de vol</h2>
+  <form>
+    <table>
+      <tr><td>Nom du pilote :</td><td><input type="text" id="pilote" class="champ"></td></tr>
+      <tr><td>Modèle du drone :</td><td><input type="text" id="modele" class="champ" list="modeles">
+        <datalist id="modeles"><option value="Mavic Air"><option value="Phantom 4"><option value="Mini 3"><option value="Inspire 2"></datalist></td></tr>
+      <tr><td>Durée du vol (en minutes) :</td><td><input type="text" id="duree" class="champ"></td></tr>
+      <tr><td>Défi anti-robot :</td><td><span id="defi"></span> <input type="button" value="Nouveau défi" class="bouton" onclick="genererDefi()"></td></tr>
+      <tr><td>Initiales des 4 mots :</td><td><input type="text" id="reponse" class="champ"></td></tr>
+      <tr><td></td><td><input type="button" value="Valider" class="bouton" onclick="calculer()"> <input type="reset" value="Effacer" class="bouton"></td></tr>
+    </table>
+  </form>
+  <p id="resultat"></p>
+</body>
+</html>

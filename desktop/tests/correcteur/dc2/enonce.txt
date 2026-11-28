@@ -1,0 +1,75 @@
+REPUBLIQUE TUNISIENNE            *** MINISTERE DE L’EDUCATION *** DEVOIR DE CONTROLE N°2	LYCÈE OUED ELLIL      Matière : STI Classe:4 SI1
+DATE : 11/11/2026	DURÈE : 1 heure	Enseignant: Mr Zouaghi Mohamed
+Nom : ……………………… Prénom :……………………..                                     note
+ 
+Important : - Toutes les ressources à utiliser se trouvent dans le répertoire « RessourcesBAC » situé sur le Bureau. - Il est demandé à l’élève : - de créer, dans C:\, un dossier de travail nommé « NomEtPrénom » où seront enregistrés tous les documents à réaliser ; - de copier dans ce dossier les fichiers du répertoire « RessourcesBAC » (accueil.html, script.js, logo.png et drone.jpg).
+ÉNONCÉ
+Le club drone du lycée Oued Ellil lance SkyTrack, un site de suivi des vols de drones. Le site comporte trois pages : accueil.html (fournie dans les ressources), index.html et suivi.html (à réaliser). On vous demande de réaliser les pages index.html et suivi.html et la feuille de style style.css (qui met en forme toutes les pages), puis de compléter le script script.js (fourni dans les ressources).
+Le site utilise les autonomies des drones suivantes. La fonction autonomie(modele), déjà écrite dans le fichier script.js fourni, retourne l’autonomie en minutes du drone, ou 0 si le modèle est inconnu :
+Modèle	Mavic Air	Phantom 4	Mini 3	Inspire 2
+Autonomie	34 minutes	28 minutes	38 minutes	27 minutes
+Règle de calcul : batterie restante (en %) = 100 − durée du vol × 100 ÷ autonomie, arrondie à l’entier le plus proche.
+Partie A : Créer les pages index.html et suivi.html (6 points)
+Créer la page index.html comme illustrée ci-dessous :
+
+Afin de respecter le contenu ci-dessus, la page index.html doit respecter les consignes suivantes :
+A.1Structurer la page avec les balises sémantiques d’entête, de menu de navigation, de section et de pied de page ; donner à la page le titre « SkyTrack » ; relier la page aux fichiers style.css et script.js (dans cet ordre).
+A.2Au chargement de la page, appeler la fonction afficherDate().
+A.3L’entête contient l’image « logo.png » d’identifiant logo et le titre de niveau 1 « SkyTrack : suivi de drones ».
+A.4Le menu contient deux liens : « Accueil » qui affiche la page accueil.html (fournie) dans l’iframe de la section et « Suivi de vol » qui affiche la page suivi.html dans la même iframe.
+A.5La section contient uniquement une iframe d’identifiant et de nom cadre, qui sert à afficher les autres pages du site. Par défaut, elle affiche la page accueil.html 
+A.6Le pied de page contient le paragraphe « SkyTrack - Lycée Oued Ellil -  » suivi d’un élément en ligne vide d’identifiant date.
+Créer La page suivi.html comme illustrée ci-dessous :
+
+
+A.7Donner à la page le titre « Suivi de vol » ; relier la page aux fichiers style.css et script.js (dans cet ordre).
+A.8Au chargement de la page, appeler la fonction genererDefi().
+A.9Elle contient le titre de niveau 2 « Fiche de vol », puis un formulaire, puis un paragraphe vide d’identifiant resultat.
+A.10Le formulaire est mis en forme dans un tableau de 6 lignes, chacune composée de 2 cellules : la première contient le libellé, la seconde le contrôle de saisie. Les lignes se composent comme suit :
+
+N°	Libellé	Contrôle de saisie	Identifiant / classe
+1	Nom du pilote :	Champ texte	id : pilote ; classe : champ
+2	Modèle du drone :	Champ texte associé à une liste de suggestions d’identifiant modeles contenant 4 options : « Mavic Air », « Phantom 4 », « Mini 3 » et « Inspire 2 »	id : modele ; classe : champ
+3	Durée du vol (en minutes) :	Champ texte	id : duree ; classe : champ
+4	Défi anti-robot :	Un élément en ligne vide, puis un bouton « Nouveau défi » qui appelle la fonction genererDefi() au clic	élément id : defi ; bouton classe : bouton
+5	Initiales des 4 mots :	Champ texte	id : reponse ; classe : champ
+6	—	Deux boutons : « Valider » qui appelle la fonction calculer() au clic, et « Effacer » qui remet le formulaire à son état initial	classe : bouton (pour les deux)
+
+Partie B : Mettre en forme les pages avec style.css (7 points)
+Créer le fichier « style.css » et y écrire les règles suivantes. Elles s’appliquent aussi aux pages suivi.html et accueil.html (fournie), déjà reliée à ce fichier :
+N°	Élément	Mise en forme demandée
+B.1	La page	- Police : Verdana, sinon une police sans empattement - Marge extérieure : 0
+	L’entête	- Couleur de fond : #0B2545 ; couleur du texte : blanc - Texte centré horizontalement - Hauteur :20%
+	Le logo (id logo)	- Largeur : 60px - Forme circulaire
+	Le menu	- Couleur de fond : #13315C ; texte centré - Hauteur :10%
+	Les liens	- Couleur du texte : blanc - Marge intérieure : 6px en haut et en bas, 20px à gauche et à droite
+	Les liens au survol	- Couleur de fond : #EEB902
+B.2	La section	- Largeur : 60% ; hauteur :60% centrée horizontalement - Couleur de fond : blanc - Bordure : 2px, pleine, #13315C
+	Le titre de niveau 2	- Couleur du texte : #13315C ; texte centré
+B.3	L’image de l’accueil (id photo)	- Largeur : 300px ; centrée horizontalement - Bordure : 3px, pleine, #EEB902
+	Le texte de l’accueil (classe texte)	- Texte justifié - Marge intérieure : 10px
+B.4	Les champs (classe champ)	- Largeur : 200px
+	Un champ lorsqu’il reçoit le curseur	- Couleur de fond : #FFF3C4
+	Le défi (id defi)	- Couleur de fond : #0B2545 ; couleur du texte : #EEB902 - Marge intérieure : 4px en haut et en bas, 10px à gauche et à droite
+	Les boutons (classe bouton)	- Couleur de fond : #13315C ; couleur du texte : blanc - Marge intérieure : 6px en haut et en bas, 16px à gauche et à droite
+	Les boutons au survol	- Couleur de fond : #C8102E
+	Le résultat (id resultat)	- Texte en gras ; texte centré
+B.5	L’iframe (id cadre)	- Occupe toute la largeur et la hauteur de la section. - Barres de défilement lorsque le contenu dépasse
+	Le pied de page	- Couleur de fond : #0B2545 ; couleur du texte : blanc - Texte centré ;
+Partie C : Programmer en JavaScript (script.js) (7 points)
+Compléter le fichier « script.js » fourni (la fonction autonomie(modele) y est déjà écrite) en y ajoutant les éléments demandés ci-dessous. Après la saisie des valeurs de l’illustration ci-dessous et un clic sur « Valider », la page affiche le résultat suivant :
+
+C.1Déclarer une variable globale code (chaîne vide au départ).
+C.2genererDefi() : tirer au hasard 4 mots parmi « Haut », « Bas », « Gauche » et « Droite » (un même mot peut être tiré plusieurs fois), les afficher séparés par un espace dans l’élément defi (exemple : « Gauche Gauche Haut Haut »).
+C.3afficherDate() : afficher dans l’élément date le mois et l’année du jour sous la forme « novembre 26 » : mois écrit en français en minuscules, année sur deux chiffres (26 pour 2026, 05 pour 2005).
+C.4estValide(): vérifie les champs dans l’ordre suivant :
+- Nom du pilote : au moins 3 caractères. Message : « Nom du pilote invalide : au moins 3 caractères ».
+- Modèle : doit être l’un des 4 modèles connus. Message : « Modèle inconnu : choisir un modèle de la liste ».
+- Durée : entier compris entre 1 et l’autonomie du modèle. Message : « Durée invalide : entier entre 1 et l’autonomie du drone ».
+- Réponse au défi : les initiales saisies (majuscules ou minuscules) doivent être égales à code. Message : « Réponse au défi incorrecte », puis générer un nouveau défi.
+C.5calculer() : si estValide() retourne true, calculer la batterie restante (en %, arrondie à l’entier) et l’afficher dans le paragraphe resultat : « Vol de pilote avec modèle : batterie restante x % ».
+Barème détaillé (sur 20 points)
+Parties	Partie A : pages HTML (6 pts)	Partie B : style.css (7 pts)	Partie C : script.js (7 pts)	Total
+Questions et points	A.1 0,75	A.2 0,25	A.3 0,5	A.4 0,75	A.5 0,5	A.6 0,5	A.7 0,5	A.8 0,25	A.9 0,5	A.10 1,5	B.1 2	B.2 1	B.3 0,75	B.4 2,5	B.5 0,75	C.1 0,5	C.2 1,5	C.3 1	C.4 3	C.5 1	20
+Points obtenus																					
+Bon travail !
