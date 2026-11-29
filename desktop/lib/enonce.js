@@ -797,4 +797,6 @@ function fusionner(grille, proposition) {
   return n;
 }
 
-module.exports = { texteEnonce, texteDocx, structure, verifsQuestion, lireTableauBareme, analyser, fusionner };
+/* version de l'analyse : à changer quand la grille proposée pour un même énoncé change (les grilles anciennes sont signalées) */
+const VERSION_ANALYSE = "1.7.0";
+module.exports = { VERSION_ANALYSE, texteEnonce, texteDocx, structure, verifsQuestion, lireTableauBareme, analyser, fusionner };

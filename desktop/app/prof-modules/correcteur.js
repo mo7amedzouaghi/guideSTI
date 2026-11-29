@@ -119,16 +119,20 @@
     var carte = function (ico, titre, etat, ok, boutons, texte) {
       return '<div class="cr-source' + (ok ? " ok" : "") + '"><div class="cr-ico">' + ico + "</div><div class=\"cr-src-corps\"><h3>" + titre + "</h3><p>" + etat + "</p>" + (texte ? '<p class="m-aide">' + texte + "</p>" : "") + '<div class="rangee">' + boutons + "</div></div></div>";
     };
-    var h = '<div class="cr-sources">' +
+    // étapes restantes signalées par l'application (grille d'une ancienne analyse, ressources nécessaires)
+    var af = dev.aFaire || [];
+    var h = (af.length ? '<div class="m-carte" style="--c:var(--or,#e9a23b)"><h2>À faire avant la correction<span class="pts">' + af.length + "</span></h2>" +
+      af.map(function (x) { return '<p>⚠ ' + esc(x.texte) + '</p><div class="rangee"><button type="button" class="btn" data-a="' + x.action + '">' + esc(x.bouton) + "</button>" + (x.type === "ressources" ? '<button type="button" class="btn sec" data-a="ressArchive">…ou une archive</button>' : "") + "</div>"; }).join("") + "</div>" : "") +
+      '<div class="cr-sources">' +
       carte("📄", "Énoncé", dev.enonce ? "✔ " + esc(dev.enonce.original) + etatProposition() : "Aucun énoncé joint.", !!dev.enonce,
         '<button type="button" class="btn' + (dev.enonce ? " sec" : "") + '" data-a="enonce">Joindre l\'énoncé</button>' + (dev.enonce ? '<button type="button" class="btn sec" data-a="voirEnonce">Ouvrir</button><button type="button" class="btn sec" data-a="proposer">↻ Proposer la grille</button>' : ""),
         "PDF, Word, ODT ou HTML. L'énoncé est analysé : parties, questions et barème du sujet (points des questions, tableau « Barème », points des exercices) donnent une grille proposée, que vous pouvez modifier.") +
-      carte("📋", "Grille d'évaluation", dev.grille.length ? "✔ " + dev.grille.length + " critère(s), " + n2(maxTotal()) + " points" + (dev.grilleSource ? " — " + esc(dev.grilleSource) : "") : (dev.enonce ? "Aucune grille : relancez « Proposer la grille »." : "Proposée automatiquement dès que l'énoncé est joint."), !!dev.grille.length,
+      carte("📋", "Grille d'évaluation", dev.grille.length ? "✔ " + dev.grille.length + " critère(s), " + n2(maxTotal()) + " points" + (dev.grilleSource ? " — " + esc(dev.grilleSource) : "") + (af.some(function (x) { return x.type === "grille"; }) ? ' <span style="color:var(--rouge)">— ⚠ proposée par une ancienne analyse</span>' : "") : (dev.enonce ? "Aucune grille : relancez « Proposer la grille »." : "Proposée automatiquement dès que l'énoncé est joint."), !!dev.grille.length,
         (dev.grille.length ? '<button type="button" class="btn sec" data-a="voirGrille">Voir / modifier</button>' : "") + '<button type="button" class="btn sec" data-a="grille">Importer une grille (Excel)</button><button type="button" class="btn sec" data-a="modele">Modèle de grille</button>',
         "Facultatif : la grille proposée à partir de l'énoncé suffit. Excel accepté : grille officielle (ligne « Détail », barème conservé et vérifications ajoutées depuis l'énoncé) ou grille Question · Critère · Points · Vérification · Fichier · Paramètre.") +
       carte("🗄️", "Base de référence SQL", dev.base ? "✔ " + esc(dev.base.original) + " — " + esc((dev.base.tables || []).join(", ")) + (dev.base.erreurs ? " · " + dev.base.erreurs + " instruction(s) ignorée(s)" : "") : (sqlUtile ? "⚠ Nécessaire : la grille contient des vérifications SQL." : "Facultative (devoirs de bases de données)."), !!dev.base,
         '<button type="button" class="btn sec" data-a="base">Joindre le script .sql</button>', "Export phpMyAdmin ou script CREATE TABLE + INSERT INTO : les requêtes des élèves sont exécutées sur cette base.") +
-      carte("🧩", "Ressources fournies aux élèves", dev.ressources ? "✔ " + esc(dev.ressources.original) + " — " + dev.ressources.fichiers + " fichier(s)" : "Facultatif.", !!dev.ressources,
+      carte("🧩", "Ressources fournies aux élèves", dev.ressources ? "✔ " + esc(dev.ressources.original) + " — " + dev.ressources.fichiers + " fichier(s)" : af.some(function (x) { return x.type === "ressources"; }) ? "⚠ Nécessaires : la grille vérifie le déplacement des balises <style> vers la feuille CSS." : "Facultatif.", !!dev.ressources,
         '<button type="button" class="btn sec" data-a="ressDossier">Joindre un dossier</button><button type="button" class="btn sec" data-a="ressArchive">…ou une archive</button>' + (dev.ressources ? '<button type="button" class="btn sec" data-a="ressRetirer">Retirer</button>' : ""), "Fichiers donnés avec l'énoncé : images, sons, vidéos, pages HTML prêtes, CSS ou JS à compléter. Pour les tests de page, le travail de l'élève est complété par ces fichiers (ses propres fichiers sont prioritaires). Un fichier fourni rendu sans modification ne rapporte pas de point (« fichier ») et n'est pas jugé (« conforme »).") +
       carte("🗂️", "Travaux des élèves", dev.eleves.length ? "✔ " + dev.eleves.length + " élève(s) — " + esc(dev.source || "") : "Aucun travail importé.", !!dev.eleves.length,
         '<button type="button" class="btn" data-a="rar">Importer l\'archive RAR / ZIP</button><button type="button" class="btn sec" data-a="dossierTravaux">…ou un dossier</button>', "Une archive contenant un dossier (ou une archive) par élève, nommé avec son nom. Les archives imbriquées sont extraites automatiquement.") +
@@ -168,7 +172,10 @@
           if (t) { dev = t.devoir; rendre(); liste(); if (t.journal.length) $("journal").innerHTML = '<div class="m-carte" style="--c:var(--orange)"><h2>Avertissements</h2><ul>' + t.journal.map(function (j) { return "<li>" + esc(j) + "</li>"; }).join("") + "</ul></div>"; S.toast(dev.eleves.length + " élève(s) importé(s)", "ok"); }
           else $("journal").innerHTML = "";
         }
-        if (a === "aller") { onglet = "notes"; rendre(); }
+        if (a === "aller") {
+          if (af.length && !(await S.dialogue({ titre: "Il reste " + af.length + " étape(s) à faire", texte: af.map(function (x) { return "⚠ " + esc(x.texte); }).join("<br><br>"), valider: "Corriger quand même", annuler: "Revenir" }))) return;
+          onglet = "notes"; rendre();
+        }
       } catch (err) { $("journal").innerHTML = ""; S.toast(S.msg(err), "ko"); }
     });
   }

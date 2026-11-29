@@ -753,12 +753,41 @@ function lireDevoir(id) {
   if (!devoir) throw new Error("Devoir introuvable.");
   devoir.id = id;
   devoir.resultats = lireJson(path.join(d, "resultats.json")) || {};
+  try { devoir.aFaire = choseAFaire(devoir, d); } catch (e) { devoir.aFaire = []; }
   return devoir;
+}
+/* étapes restantes signalées dans l'application : grille proposée par une ancienne analyse, ressources nécessaires */
+const CACHE_ANALYSE = new Map();
+const signature = (g) => JSON.stringify((g || []).map((c) => [c.question, c.points, c.verif, c.fichier || "", c.param || ""]));
+function choseAFaire(devoir, d) {
+  const out = [], ENO = require("./lib/enonce");
+  const grille = devoir.grille || [];
+  if (devoir.enonce && grille.length && devoir.grilleSource === "proposée à partir de l'énoncé" && devoir.grilleVersion !== ENO.VERSION_ANALYSE) {
+    let p = null;
+    const cle = d + "|" + (devoir.modifie || "") + "|" + ENO.VERSION_ANALYSE;
+    if (CACHE_ANALYSE.has(cle)) p = CACHE_ANALYSE.get(cle);
+    else try { const t = fs.readFileSync(path.join(d, "enonce.txt"), "utf8"); const sur = (devoir.proposition && devoir.proposition.sur) || Math.round(grille.reduce((a, c) => a + (Number(c.points) || 0), 0)); p = ENO.analyser(t, { sur: sur === 40 ? 40 : 20 }); CACHE_ANALYSE.set(cle, p); } catch (e) { p = null; }
+    if (p && signature(p.criteres) === signature(grille)) {
+      // la nouvelle analyse donne la même grille : rien à faire, la grille est marquée à jour
+      devoir.grilleVersion = ENO.VERSION_ANALYSE;
+      try { const brut = lireJson(path.join(d, "devoir.json")); brut.grilleVersion = ENO.VERSION_ANALYSE; fs.writeFileSync(path.join(d, "devoir.json"), JSON.stringify(brut, null, 2)); } catch (e) {}
+    } else if (p) {
+      const auto = (g) => g.filter((c) => c.verif !== "manuel").length;
+      out.push({ type: "grille", action: "proposer", bouton: "↻ Mettre à jour la grille",
+        texte: "La grille a été proposée par une version précédente de l'analyse. La nouvelle analyse donne " + p.criteres.length + " critère(s) dont " + auto(p.criteres) + " vérifié(s) dans le code (actuellement " + grille.length + " dont " + auto(grille) + "). Mettre à jour remplace la grille : vos modifications et les notes déjà calculées sont à refaire." });
+    }
+  }
+  if (!devoir.ressources) {
+    const tr = grille.filter((c) => c.verif === "transfert");
+    if (tr.length) out.push({ type: "ressources", action: "ressDossier", bouton: "Joindre le dossier ressources",
+      texte: "Joindre les ressources fournies aux élèves (" + Array.from(new Set(tr.map((c) => c.param))).join(" ; ") + ") : la tâche " + Array.from(new Set(tr.map((c) => c.question))).join(", ") + " compare les règles d'origine des balises <style> à la feuille de l'élève. Sans elles, une copie dont les balises <style> sont supprimées reste à noter à la main." });
+  }
+  return out;
 }
 function ecrireDevoir(id, devoir) {
   const d = dossierDevoir(id);
   fs.mkdirSync(d, { recursive: true });
-  const copie = Object.assign({}, devoir); const res = copie.resultats; delete copie.resultats; delete copie.id;
+  const copie = Object.assign({}, devoir); const res = copie.resultats; delete copie.resultats; delete copie.id; delete copie.aFaire;
   copie.modifie = new Date().toISOString();
   fs.writeFileSync(path.join(d, "devoir.json"), JSON.stringify(copie, null, 2));
   if (res) fs.writeFileSync(path.join(d, "resultats.json"), JSON.stringify(res, null, 2));
@@ -1037,7 +1066,7 @@ async function proposerGrille(devoir, mode, sur) {
   const toutManuel = !estVide && devoir.grille.every((c) => c.verif === "manuel");
   let applique = "";
   if (mode === "remplacer" || (mode === "auto" && (estVide || devoir.grilleSource === "proposée à partir de l'énoncé"))) {
-    devoir.grille = p.criteres; devoir.grilleSource = "proposée à partir de l'énoncé"; devoir.resultats = {}; applique = "grille";
+    devoir.grille = p.criteres; devoir.grilleSource = "proposée à partir de l'énoncé"; devoir.grilleVersion = ENO.VERSION_ANALYSE; devoir.resultats = {}; applique = "grille";
   } else if (mode === "completer" || (mode === "auto" && toutManuel)) {
     const n = ENO.fusionner(devoir.grille, p); applique = n + " critère(s) complété(s)";
   }

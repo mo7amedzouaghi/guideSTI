@@ -73,6 +73,11 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.7.1 — « À faire avant la correction »
+
+- L'onglet Fichiers affiche les étapes restantes, avec leur bouton : grille proposée par une ancienne analyse de l'énoncé (« ↻ Mettre à jour la grille », seulement si la nouvelle analyse donne une grille différente) et ressources nécessaires (tâche « transfert » des balises <style>).
+- « Passer à la correction » rappelle ces étapes avant de lancer la correction.
+
 ### 1.7.0 — sujets en tableau « Tâche | À faire »
 
 - Nouveau format reconnu : tâches H1…, C1…, J1… et barème par partie (« 1. Fichier index.html (…/4 points) »). Chaque tâche devient des critères vérifiés dans le code (HTML, CSS, JS) ; un quart de point par élément vérifiable, ramené au total de la partie.
