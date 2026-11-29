@@ -4,7 +4,7 @@
   var D = window.stiDesktop, S = window.STI, E = window.STIEditeur, esc = S.esc, C = D.cor;
   var $ = function (id) { return document.getElementById(id); };
   var vue = $("vue"), dev = null, onglet = S.lire("sti-cor-onglet") || "fichiers", detail = null;
-  var VERIFS = [["manuel", "Manuel"], ["fichier", "Fichier présent"], ["contient", "Contient"], ["absent", "Absent (interdit)"], ["conforme", "Conforme à l'annexe"], ["page", "Test de page"], ["sql", "Requête SQL"], ["css", "Style CSS (rendu)"]];
+  var VERIFS = [["manuel", "Manuel"], ["fichier", "Fichier présent"], ["contient", "Contient"], ["absent", "Absent (interdit)"], ["conforme", "Conforme à l'annexe"], ["page", "Test de page"], ["sql", "Requête SQL"], ["css", "Style CSS (code)"], ["html", "Éléments HTML (code)"], ["transfert", "Règles <style> déplacées dans le CSS"]];
   var AIDE = {
     manuel: "Aucune vérification : vous saisissez les points.",
     fichier: "Fichier : nom exact ou motif (*.css).",
@@ -13,7 +13,8 @@
     conforme: "Fichier : motif (*.html, *.css…) ; niveau du devoir.",
     page: "Paramètre : scénario (saisir #id = … ; cliquer … ; texte #id contient …).",
     sql: "Paramètre : requête attendue ; l'élève étiquette sa requête « -- Q3 ».",
-    html: "Paramètre : une règle par ligne « [parent >] balise#id.classe[attribut=valeur] ~ texte » (ex. header > img#logo[src=logo.png]). Contrôlé sur le CODE de la page : −0,25 par erreur (élément absent, id/classe/attribut faux, texte différent).",
+    html: "Paramètre : une règle par ligne « [parent >] balise#id.classe[attribut=valeur] ~ texte » (ex. header > img#logo[src=logo.png]) ; « !style » = élément à supprimer ; « [oninput|onkeyup*=f(] » = l'un des attributs suffit. Contrôlé sur le CODE de la page : −0,25 par erreur (élément absent, id/classe/attribut faux, texte différent).",
+    transfert: "Paramètre : pages dont les balises <style> doivent être déplacées (accueil.html, contact.html) ; Fichier : feuille externe. Chaque règle d'origine (lue dans les ressources) doit se retrouver dans la feuille : −0,25 par règle perdue, 0 si rien n'est transféré.",
     css: "Paramètre : une règle par ligne « sélecteur | propriété: valeur » (ex. #logo | width: 60px). Contrôlé sur le CODE : −0,25 par erreur : sélecteur (« header h1 » toléré pour « h1 ») ou propriété : valeur (red / #f00, padding 6px 20px / 6px 20px 6px 20px reconnus égaux)."
   };
   function n2(x) { return x === null || x === undefined || x === "" ? "" : String(Math.round(Number(x) * 100) / 100).replace(".", ","); }

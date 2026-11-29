@@ -1,0 +1,154 @@
+DEVOIR DE CONTRÔLE N°1
+Lycée Avenue De L’indépendance Oued Section : 4ème SCIENCES DE L’INFORMATIQUE
+Ellil Manouba Matière : STI
+Enseignant : Mr ZOUARI Walim Date : Mercredi 04 novembre 26 Durée : 1 Heure
+Nom & Prénom : ……………………………………… Classe : ………… Note : …… /20
+SUJET PRATIQUE - 3 pages
+!!!! Important :
+✓ Créer un dossier de travail nommé "VotreNomPrenom" sur le bureau et y copier tous les fichiers du dossier
+ressources.
+✓ Ouvrir les fichiers avec l’éditeur de code et compléter uniquement les parties manquantes.
+✓ Enregistrer au fur et à mesure, pour éviter d’éventuelles pertes de données.
+RoboClub Tunisie
+Le club de robotique "RoboClub Tunisie" met en ligne une page d’inscription. La page est presque terminée : votre
+mission est de compléter les parties manquantes des fichiers HTML, CSS et JavaScript, en suivant les consignes de
+chaque tâche, puis de relier les pages au même fichier de style et au même fichier JavaScript.
+Ressources fournies :
+Le dossier ressources contient :
+✓ index.html, style.css et script.js : trois fichiers incomplets, à compléter ;
+✓ accueil.html, activites.html et contact.html : trois pages affichées dans le cadre (iframe) de index.html.
+Chacune contient sa propre balise style : leur mise en forme est à déplacer dans style.css ;
+✓ logo.png et fond.jpg : le logo et l’image d’arrière-plan.
+Chaque tâche est numérotée (H1 à H11 pour index.html, C1 à C8 pour le CSS, J1 à J11 pour script.js).
+Le résultat attendu est donné par la figure 1.
+Figure 1 Aperçu de la page index.html après une inscription
+Fonctionnement attendu
+✓ Dans le champ nom, seules les lettres et les espaces sont acceptés pendant la saisie ; à la sortie du champ, les
+espaces inutiles sont éliminés. Les champs changent de couleur au passage de la souris.
+✓ La valeur du curseur des séances s’affiche à côté de lui. À la validation du formulaire, la fonction inscrire()
+contrôle les données, calcule le coût et affiche le résultat dans la zone d’affichage, sans recharger la page.
+✓ Mensualité = séances × tarif par séance + supplément de niveau + prix des options ;
+✓ Total = mensualité × durée de l’abonnement.
+✓ Code d’accès = trois premières lettres du nom (en majuscules) + nombre de lettres du nom + un entier aléatoire
+compris entre 0 et 1000. L’année affichée est celle de la date système.
+✓ Couleur de la zone d’affichage selon le total : > 400 DT : « Abonnement premium » (rouge #d62828) ; > 150
+DT : « Abonnement standard » (orange #f08a24) ; sinon « Abonnement économique » (vert #2a9d4b).
+Page 1 sur 3
+Travail demandé
+1. Fichier index.html (…………… /4 points)
+Tâche À faire
+H1 Lier la page index.html aux fichiers script.js et style.css
+Insérer le logo du club dans la page Web à l'aide de la balise HTML appropriée, en lui attribuant le texte
+H2
+alternatif « Logo RoboClub Tunisie » et l'identifiant « logo ».
+Ajouter les liens Accueil (page accueil.html), Activités (page activites.html) et Contact (page
+H3
+contact.html). Les trois pages s’ouvrent dans le cadre nommé cadre.
+H4 Ajouter l'appel de la fonction inscrire() lors de la validation du formulaire.
+Ajouter l'attribut HTML approprié aux champs Nom et Date d'inscription afin de rendre leur saisie
+H5
+obligatoire.
+Ajouter au champ Nom les appels aux fonctions nettoyer('nom'), pour nettoyer le texte pendant la saisie, et
+H6
+elimineEspace(), pour supprimer les espaces inutiles lorsque l'utilisateur quitte le champ.
+Ajouter le champ de saisie de type texte d’identifiant ville, associé à un datalist d’identifiant villes qui
+H7 propose : Tunis, Ariana, Sousse, Sfax, Nabeul. Comme pour le champ nom, il appelle mouseover('ville') au
+passage de la souris et mouseout('ville') à la sortie.
+Ajouter le curseur de type range d’identifiant seances (valeur de 4 à 12, valeur initiale 8) qui appelle
+H8
+variation() à chaque déplacement, suivi d’une zone output d’identifiant valSeances qui affiche 8 au départ.
+Dans la section, ajouter le cadre iframe nommé cadre qui affiche par défaut accueil.html, puis la zone
+H9
+d’affichage du résultat : une division d’identifiant resultat.
+H10 Le bouton radio « Débutant », sélectionné par défaut
+Ajouter 4 options.
+ Une option d’invite Choisir une spécialité, de valeur vide, sélectionnée par défaut, non
+H11 sélectionnable et masquée.
+ Trois options dont la valeur est de la forme tarif#nom : 5#Robot suiveur de ligne, 7#Bras robotique
+et 9#Robot intelligent ; le texte affiché est le nom de la spécialité.
+2. Fichier style.css et pages (…………… /6 points)
+Tâche À faire
+Les pages accueil.html, activites.html et contact.html contiennent chacune une balise <style> comportant
+des règles CSS identiques.
+C1  Extraire les règles CSS de ces trois pages et les transférer dans la feuille de style externe style.css.
+ Supprimer les balises <style> des trois pages.
+ Lier chaque page à la feuille de style externe style.css, tout en conservant la mise en forme initiale.
+Ajouter les règles CSS nécessaire pour que la balise <main> :
+ Ait une image de fond nommée fond.jpg.
+C2
+ L'image couvre tout l'espace et elle ne se répète pas.
+ Empêche tout débordement de contenu en masquant ce qui dépasse.
+Placer l’aside à gauche (élément flottant) avec une largeur de 32 %, puis placer la section à côté de lui
+C3
+(élément flottant à gauche) avec une largeur de 58 %.
+Réduire la largeur des objets du formulaire : champs texte, liste déroulante et bouton submit : 70 % ; champ
+C4
+date et curseur : 55 % ; champ number : 25 %.
+Ajouter une transition d’une seconde sur la propriété transform l’image logo.png, au survol, l’image
+C5
+effectue une rotation complète de 360 degrés.
+Ajouter une règle CSS permettant de modifier l'apparence du lien lors de son activation en appliquant une
+couleur d'arrière-plan #ffb703, une couleur de texte #0b2545, une ombre portée noire avec un décalage
+C6
+horizontal et vertical de 4 px et un rayon de flou de 8 px, ainsi qu'un déplacement horizontal de 12 px vers
+la droite.
+Écrire une règle CSS pour que le texte saisi dans les champs texte s’affiche avec la première lettre de chaque
+C7
+mot en majuscule.
+Page 2 sur 3
+Tâche À faire
+Ajouter les règles CSS permettant d’appliquer au zone #resultat :
+ un espacement extérieur de 15px uniquement au-dessus de l'élément.
+C8
+ un espacement intérieur de 14px sur les quatre côtés de l'élément
+ une bordure arrondie de 12px
+3. Fichier script.js (…………… /10 points)
+Tâche À faire
+Développer la fonction elimineEspace(), permettant de supprimer les espaces au début et à la fin de texte.
+J1
+Remplacer les espaces consécutifs par un seul espace.
+Compléter les fonctions :
+J2  mouseover(id): récupérer l’élément, lui donner la couleur d’arrière-plan #ffb703 et la couleur de
+texte #0b2545.
+ mouseout(id) : lui rendre ses couleurs d’origine.
+J3
+Afficher dans l’output d’identifiant valSeances la valeur du curseur d’identifiant seances.
+Dans la fonction inscrire() ajouter les contrôles suivants :
+ si date d’inscription est inférieure ou égale à la date système : un message d’alerte sera affiché et
+J4 arrête la fonction « La date d'inscription doit être supérieure à la date système ! »
+ Ville vide : un message d’alerte sera affiché et arrête la fonction « Veuillez saisir la ville ! ».
+ Spécialité non choisie : un message d’alerte sera affiché et arrête la fonction « Veuillez choisir une
+spécialité ! ».
+J5 Dans la fonction inscrire() ajouter l’instruction permettant de récupérer l’année de la date système dans la
+variable annee.
+Dans la fonction inscrire() compléter les instructions JavaScripts de la partie (Supplément de niveau (boutons
+J6
+radio)) afin de récupérer dans la variable niveaux l'ensemble des boutons radio appartenant au groupe «
+niveau »
+Dans la fonction inscrire() compléter les instructions JavaScripts de la partie (Options (cases à cocher)) afin
+de :
+J7  Compléter l'instruction permettant de vérifier si une case à cocher est sélectionnée
+ Compléter l'instruction permettant de récupérer le prix de l'option sélectionnée et de l'ajouter au prix
+total des options.
+ Compléter l'instruction permettant d'incrémenter le nombre d'options sélectionnées.
+Dans la fonction inscrire() mettre le nom en majuscules dans nomMaj, calculer son nombre de lettres dans
+J8
+nbLettres, puis générer code : trois premières lettres de nomMaj + nbLettres + un entier aléatoire compris
+entre 0 et 1000 (Math.random et Math.trunc).
+Extraire de liste le nombre tarifSeance (partie avant le #, convertie en nombre) et le texte specialite (partie
+J9
+après le #)
+J10 Calculer mensualite puis total (voir « Fonctionnement attendu »).
+Déterminer verdict et donner à la zone d’affichage la couleur d’arrière-plan correspondante. Afficher dans
+J11
+la zone le message complet, au format de la figure 1 (utiliser <br> pour les retours à la ligne).
+Format du message (figure 1) :
+Participant SAMI
+Code d'accès : SAM4504
+Inscrit en 2026 pour 3 mois, 8 séance(s) par mois
+Spécialité : Bras robotique, avec 2 option(s).
+Mensualité : 86 DT.
+Le total à payer est de 258 DT.
+(ligne vide)
+--> Abonnement standard.
+Page 3 sur 3

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>RoboClub Tunisie</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js"></script>
+</head>
+
+<body>
+    <header>
+        <img src="logo.png" alt="Logo RoboClub Tunisie" id="logo">
+        <h1>RoboClub Tunisie : Inscription</h1>
+    </header>
+
+    <nav>
+        <a href="accueil.html" target="cadre">Accueil</a>
+        <a href="activites.html" target="cadre">Activités</a>
+        <a href="contact.html" target="cadre">Contact</a>
+    </nav>
+
+    <main>
+        <aside>
+            <form onsubmit="return inscrire();">
+                <label for="nom">Nom du participant :</label>
+                <input type="text" id="nom" name="nom" oninput="nettoyer('nom')" onblur="elimineEspace()" onmouseover="mouseover('nom')" onmouseout="mouseout('nom')" required>
+
+                <label for="date">Date d'inscription :</label>
+                <input type="date" id="date" name="date" onmouseover="mouseover('date')" onmouseout="mouseout('date')" required>
+
+                <label for="ville">Ville :</label>
+                <input type="text" id="ville" list="villes" onmouseover="mouseover('ville')" onmouseout="mouseout('ville')">
+                <datalist id="villes">
+                    <option value="Tunis">
+                    <option value="Ariana">
+                    <option value="Sousse">
+                    <option value="Sfax">
+                    <option value="Nabeul">
+                </datalist>
+
+                <label for="seances">Séances par mois (4 à 12) :</label>
+                <input type="range" id="seances" min="4"     max="12" value="8" oninput="variation()" onmouseover="mouseover('seances')" onmouseout="mouseout('seances')">
+                <output id="valSeances">8</output>
+
+                <label for="mois">Durée de l'abonnement en mois (1 à 12) :</label>
+                <input type="number" id="mois" min="1" max="12" value="1"      onmouseover="mouseover('mois')" onmouseout="mouseout('mois')">
+
+                <label for="specialite">Spécialité :</label>
+                <select id="specialite" onmouseover="mouseover('specialite')" onmouseout="mouseout('specialite')">
+                    <option value="" selected disabled hidden>Choisir une spécialité</option>
+                    <option value="5#Robot suiveur de ligne">Robot suiveur de ligne</option>
+                    <option value="7#Bras robotique">Bras robotique</option>
+                    <option value="9#Robot intelligent">Robot intelligent</option>
+                </select>
+
+                <label>Niveau :</label>
+                <div class="groupe">
+                    <label class="lab"><input type="radio" name="niveau" value="0" checked> Débutant</label>
+                    <label class="lab"><input type="radio" name="niveau" value="10" id="inter"> Intermédiaire</label>
+                    <label class="lab"><input type="radio" name="niveau" value="20"> Avancé</label>
+                </div>
+
+                <label>Options :</label>
+                <div class="groupe">
+                    <label class="lab"><input type="checkbox" name="option"    value="12" id="kit"> Kit Arduino</label>
+                    <label class="lab"><input type="checkbox" name="option"   value="8" id="capteurs"> Capteurs</label>
+                    <label class="lab"><input type="checkbox" name="option" value="15"> Atelier 3D</label>
+                    <label class="lab"><input type="checkbox" name="option" value="5"> Tenue du club</label>
+                </div>
+
+                <input type="submit" id="btn"   value="S'inscrire">
+            </form>
+        </aside>
+
+        <section>
+            <iframe name="cadre" src="accueil.html"></iframe>
+            <div id="resultat"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>RoboClub Tunisie - Année scolaire 2026-2027 Tous droits réservés</p>
+    </footer>
+</body>
+
+</html>

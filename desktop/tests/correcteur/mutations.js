@@ -101,4 +101,33 @@ const BAC2026S1_PHP = [
   ["P15", "liste sans tableau HTML", 0.25, plusieurs(r("liste.php", 'echo "<table>";\n', ""), r("liste.php", 'echo "</table>";\n', ""), r("liste.php", '"<tr><td>".$l["idBij"]."</td><td>".$l["description"]."</td><td>".$l[2]."</td></tr>"', '$l["idBij"]." ".$l["description"]." ".$l[2]."<br>"'))]
 ];
 
-module.exports = { DC2, BAC2026S1_PHP };
+/* DC1 RoboClub : sujet en tableau « Tâche | À faire » (H1…H11, C1…C8, J1…J11), barème par partie 4 / 6 / 10 */
+const DC1ROBO = [
+  // ---------- HTML
+  ["R01", "lien Activités sans target", 0.25, r("index.html", '<a href="activites.html" target="cadre">', '<a href="activites.html">')],
+  ["R02", "champ Nom sans required", 0.25, r("index.html", 'onmouseout="mouseout(\'nom\')" required>', 'onmouseout="mouseout(\'nom\')">')],
+  ["R03", "elimineEspace() non appelée à la sortie du champ", 0.25, r("index.html", ' onblur="elimineEspace()"', "")],
+  ["R04", "nettoyer() sur onkeyup au lieu de oninput (même effet)", 0, r("index.html", 'oninput="nettoyer(\'nom\')"', 'onkeyup="nettoyer(\'nom\')"')],
+  ["R05", "option d'invite non masquée", 0.25, r("index.html", "selected disabled hidden>", "selected disabled>")],
+  ["R06", "espaces dans la valeur « 5#  Robot suiveur de ligne » (toléré)", 0, r("index.html", 'value="5#Robot suiveur de ligne"', 'value="5#  Robot suiveur de ligne"')],
+  ["R07", "datalist sans Sfax", 0.25, r("index.html", '                    <option value="Sfax">\n', "")],
+  ["R08", "curseur max=10 au lieu de 12", 0.25, r("index.html", 'max="12" value="8"', 'max="10" value="8"')],
+  // ---------- CSS
+  ["R10", "accueil.html garde sa balise <style>", 0.25, r("accueil.html", '<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css">\n<style>\nh2{color:#13315c}\n</style>')],
+  ["R11", "règles des pages non transférées dans style.css (toutes perdues)", 1.25, r("style.css", "body.page {\n    font-family: Arial, sans-serif;\n    background: #eef6fb;\n    color: #0b2545;\n    margin: 14px;\n    line-height: 1.5;\n}\n\n.page h2 {\n    color: #13315c;\n    border-bottom: 3px solid #ffb703;\n}\n\n.page li {\n    margin: 5px 0;\n}\n", "")],
+  ["R12", "text-transform: capitalize absent (tâche non faite)", 0.5, r("style.css", "    text-transform: capitalize;\n", "")],
+  ["R13", "marge de 15px sur les quatre côtés au lieu du haut seulement", 0.25, r("style.css", "    margin: 15px 0 0 0;\n    padding: 14px;", "    margin: 15px;\n    padding: 14px;")],
+  ["R14", "margin-top: 15px au lieu de margin: 15px 0 0 0", 0, r("style.css", "    margin: 15px 0 0 0;\n    padding: 14px;", "    margin-top: 15px;\n    padding: 14px;")],
+  ["R15", "translateX(12px) au lieu de translate(12px)", 0, r("style.css", "transform: translateX(12px);", "transform: translate(12px, 0);")],
+  ["R16", "transition: transform 1s ease", 0, r("style.css", "transition: transform 1s ease;", "transition: transform 1000ms;")],
+  ["R17", "a:hover au lieu de a:active (sélecteur faux, déclarations justes)", 0.25, r("style.css", "a:active {", "a:hover {")],
+  // ---------- JS
+  ["R20", "contrôle de la ville supprimé", 0.75, r("script.js", '    if (ville == "") {\n        alert("Veuillez saisir la ville !");\n        return false;\n    }\n', "")],
+  ["R21", "message de la ville reformulé (D4 toléré)", 0, r("script.js", 'alert("Veuillez saisir la ville !");', 'alert("Saisir une ville SVP");')],
+  ["R22", "Math.floor au lieu de Math.trunc imposé (même résultat)", 0.25, r("script.js", "Math.trunc(Math.random() * 1001)", "Math.floor(Math.random() * 1001)")],
+  ["R23", "nombre d'options non incrémenté", 0.5, r("script.js", "            nbOptions++;\n", "")],
+  ["R24", "contrôle de la date supprimé (new Date() reste pour l'année)", 0.75, r("script.js", '    if (dateIns <= new Date()) {\n        alert("La date d\'inscription doit être supérieure à la date système !");\n        return false;\n    }\n', "")],
+  ["R25", "mouseout remet white / black au lieu de \"\" (accepté)", 0, plusieurs(r("script.js", 'e.style.backgroundColor = "";', 'e.style.backgroundColor = "white";'), r("script.js", 'e.style.color = "";', 'e.style.color = "black";'))]
+];
+
+module.exports = { DC2, BAC2026S1_PHP, DC1ROBO };

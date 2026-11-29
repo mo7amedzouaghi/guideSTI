@@ -30,7 +30,7 @@ function lireRegle(ligne) {
   const [sel, texte] = String(ligne).split(/\s+~(?:\s+|$)/);
   const chaine = sel.split(/\s*>\s*/).map((s) => s.trim()).filter(Boolean), cible = chaine.pop() || "", m = /^([\w|*-]*)(?:#([\w-]+))?((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/.exec(cible);
   if (!m) return null;
-  const attrs = []; String(m[4]).replace(/\[([\w-]+)(\*?=)?([^\]]*)\]/g, (_, n, op, v) => { attrs.push({ n: n.toLowerCase(), op: op || "", v: v.trim() }); return ""; });
+  const attrs = []; String(m[4]).replace(/\[([\w|-]+)(\*?=)?([^\]]*)\]/g, (_, n, op, v) => { attrs.push({ n: n.toLowerCase(), op: op || "", v: v.trim() }); return ""; });
   return { ancetres: chaine.map((x) => x.split("|")), tags: (m[1] || "*").toLowerCase().split("|"), id: m[2] || "", cls: m[3].split(".").filter(Boolean), attrs, texte: texte === undefined ? null : texte.trim() };
 }
 const texteEl = (e) => (e.tag === "input" || e.tag === "button" ? (e.attrs.value || "") + " " : "") + e.texte;
@@ -48,6 +48,8 @@ function evaluer(lignes, html, opts) {
   const cibles = new Set(els.filter((e) => e.tag === "a" && e.attrs.target).map((e) => e.attrs.target));
   const iframes = new Set(els.filter((e) => e.tag === "iframe" && e.attrs.name).map((e) => e.attrs.name));
   return lignes.map((ligne) => {
+    // « !style » : l'élément ne doit plus figurer dans la page (balise <style> à supprimer…)
+    if (/^\s*!/.test(ligne)) { const rn = lireRegle(ligne.replace(/^\s*!\s*/, "")); const n = rn ? els.filter((e) => candidat(rn, e)).length : 0; return n ? { etat: "faux", erreurs: 1, codes: [], detail: "élément « " + ligne.replace(/^\s*!\s*/, "") + " » encore présent (à supprimer)" } : { etat: "ok", erreurs: 0, codes: [], detail: "" }; }
     const r = lireRegle(ligne); if (!r) return { etat: "invalide", erreurs: 0, detail: "règle illisible : " + ligne };
     let c = els.filter((e) => candidat(r, e)), approx = "";
     if (r.id) {
@@ -63,10 +65,13 @@ function evaluer(lignes, html, opts) {
     for (const e of c) {
       const err = [];
       for (const k of r.cls) if (!(e.attrs.class || "").split(/\s+/).includes(k)) err.push({ t: "classe « " + k + " » manquante", code: "H1" });
-      for (const a of r.attrs) {
+      for (const a0 of r.attrs) {
+        // « oninput|onkeyup*=f( » : l'un des attributs équivalents suffit (le premier qui convient)
+        const noms = a0.n.split("|"), okAlt = noms.find((n) => e.attrs[n] !== undefined && (a0.op !== "*=" || e.attrs[n].toLowerCase().replace(/\s+/g, "").includes(a0.v.toLowerCase().replace(/\s+/g, ""))));
+        const a = Object.assign({}, a0, { n: okAlt || noms.find((n) => e.attrs[n] !== undefined) || noms[0] });
         const v = e.attrs[a.n];
         if (v === undefined) err.push({ t: "attribut " + a.n + " manquant" });
-        else if (a.op === "=" && !(["src", "href"].includes(a.n) ? base(v) === base(a.v) : v.trim().toLowerCase() === a.v.trim().toLowerCase())) {
+        else if (a.op === "=" && !(["src", "href"].includes(a.n) ? base(v) === base(a.v) : v.replace(/\s+/g, "").toLowerCase() === a.v.replace(/\s+/g, "").toLowerCase())) {
           // fichier renommé par l'élève (decor.css, code.js) mais bien lié : règle H6, une seule fois dans la copie
           const ext = (/\.(\w+)$/.exec(a.v) || [])[1];
           const renomme = ["href", "src"].includes(a.n) && ext && (opts.fichiers || []).some((f) => f.split("/").pop().toLowerCase() === base(v)) && new RegExp("\\." + ext + "$", "i").test(v) && !/^(img|iframe|a)$/.test(e.tag);

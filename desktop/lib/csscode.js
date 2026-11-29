@@ -47,7 +47,7 @@ function lireSources(textes) {
 }
 
 /* ---------- sélecteurs ---------- */
-const normSel = (s) => String(s).trim().replace(/\s*>\s*/g, " > ").replace(/\s+/g, " ").toLowerCase();
+const normSel = (s) => String(s).trim().replace(/\[\s*([\w-]+)\s*=\s*["']?([^"'\]]*?)["']?\s*\]/g, "[$1=$2]").replace(/\s*>\s*/g, " > ").replace(/\s+/g, " ").toLowerCase();
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -65,6 +65,8 @@ function compareSel(attendu, eleve) {
   if (a.etat !== s.etat) {                                  // :hover / :focus doivent correspondre (:active toléré pour :focus, règle B10)
     const v = [":focus", ":active", ":focus-visible"];
     if (v.includes(a.etat) && v.includes(s.etat) && (a.base === s.base || compareSel(a.base, s.base))) return "pseudo";
+    // même élément, autre état (a:hover pour a:active, .champ pour .champ:focus) : sélecteur faux (−0,25), déclarations évaluées
+    if (a.base === s.base && (a.etat || s.etat)) return "etat";
     return null;
   }
   if (a.base === s.base) return "ok";
@@ -76,6 +78,8 @@ function compareSel(attendu, eleve) {
   if (s.base.endsWith(" " + a.base) || s.base.endsWith(" > " + a.base) || a.base.endsWith(" " + s.base) || a.base.endsWith(" > " + s.base)) return "tolere";
   // nom d'id / de classe voisin : .button pour .bouton
   const ta = dernier(a.base), ts = dernier(s.base);
+  // balise attendue précisée par une classe ou un id (body.pages pour body) : toléré
+  if (/^[a-z][\w-]*$/.test(a.base) && new RegExp("^" + a.base + "[.#][\\w-]+$").test(s.base)) return "tolere";
   const na = /^([#.])([\w-]+)$/.exec(ta), ns = /^([#.])([\w-]+)$/.exec(ts);
   if (na && ns && proche(na[2].toLowerCase(), ns[2].toLowerCase())) return "approx";
   return null;
@@ -102,7 +106,15 @@ function quatre(v) {                                        // margin / padding 
   return j.slice(0, 4);
 }
 const MULTI = new Set(["margin", "padding"]);
+/* écritures équivalentes : url('x') / url(x), translateX(12px) / translate(12px) / translate(12px, 0), transition sans « ease » ni délai 0s, 1000ms = 1s */
+function canon(prop, v) {
+  let t = String(v).trim().toLowerCase().replace(/url\(\s*["']?([^"')]+?)["']?\s*\)/g, "url($1)");
+  if (prop === "transform") t = t.replace(/translatex\(\s*([^)]+?)\s*\)/g, "translate($1)").replace(/translate\(\s*([^,)]+?)\s*,\s*0(?:px)?\s*\)/g, "translate($1)").replace(/translatey\(\s*([^)]+?)\s*\)/g, "translate(0, $1)");
+  if (prop === "transition") t = t.split(/\s*,\s*/).map((x) => x.replace(/(\d+(?:\.\d+)?)ms\b/g, (_, n) => +n / 1000 + "s").replace(/\b0s\b/g, "").replace(/\bease\b(?!-)/g, "").replace(/\s+/g, " ").trim()).join(", ");
+  return t;
+}
 function memeValeur(prop, attendu, trouve) {
+  attendu = canon(prop, attendu); trouve = canon(prop, trouve);
   if (MULTI.has(prop)) return quatre(attendu).join(" ") === quatre(trouve).join(" ");
   if (prop === "font-family") { const f = (x) => String(x).split(",")[0].replace(/["']/g, "").trim().toLowerCase(); return f(attendu) === f(trouve); }
   if (prop === "font-weight") { const w = (x) => ({ bold: "700", normal: "400" }[String(x).trim().toLowerCase()] || String(x).trim()); return w(attendu) === w(trouve); }
@@ -113,6 +125,16 @@ function memeValeur(prop, attendu, trouve) {
 /* propriété équivalente : background-color attendue, « background: #123 url(...) » écrit */
 function declTrouvee(decls, prop, val) {
   let vue = null;
+  // margin / padding : la forme raccourcie et les côtés détaillés (margin-top…) se composent dans l'ordre d'écriture
+  if (MULTI.has(prop) && decls.some((d) => d.prop.startsWith(prop + "-"))) {
+    let q = ["0", "0", "0", "0"], vu = null;
+    for (const d of decls) {
+      if (d.prop === prop) { q = quatre(d.val); vu = d; }
+      const k = ["top", "right", "bottom", "left"].indexOf(d.prop.slice(prop.length + 1));
+      if (d.prop.startsWith(prop + "-") && k >= 0) { q[k] = jetons(d.val)[0]; vu = d; }
+    }
+    if (vu) return quatre(val).join(" ") === q.join(" ") ? { ok: true, d: vu } : { ok: false, d: { prop, val: q.join(" ") } };
+  }
   for (let i = decls.length - 1; i >= 0; i--) {
     const d = decls[i];
     if (d.prop === prop) { vue = vue || d; if (memeValeur(prop, val, d.val)) return { ok: true, d }; break; }
@@ -123,11 +145,13 @@ function declTrouvee(decls, prop, val) {
 }
 
 /* ---------- évaluation ---------- */
-const ORDRE = { ok: 5, tolere: 4, pseudo: 3, approx: 2, autre: 1 };
+const ORDRE = { ok: 5, tolere: 4, pseudo: 3, approx: 2, autre: 1, etat: 0.5 };
 /* éléments des pages visés par un sélecteur simple (balise, #id, .classe, dernier composé d'un sélecteur descendant) */
 function compose(sel) { const m = /^([a-z0-9*]*)(?:#([\w-]+))?((?:\.[\w-]+)*)(?:\[type=["']?(\w+)["']?\])?$/i.exec(String(sel).trim().split(/\s+/).pop()); return m ? { tag: (m[1] || "").toLowerCase(), id: m[2] || "", cls: m[3].split(".").filter(Boolean), type: (m[4] || "").toLowerCase() } : null; }
 function vise(sel, e) { const c = compose(sel); if (!c || (!c.tag && !c.id && !c.cls.length)) return false; return (!c.tag || c.tag === "*" || c.tag === e.tag) && (!c.id || e.attrs.id === c.id) && c.cls.every((k) => (e.attrs.class || "").split(/\s+/).includes(k)) && (!c.type || (e.attrs.type || "").toLowerCase() === c.type); }
-function elementsDe(sel, pages) { const HC = require("./htmlcode.js"), out = []; for (const h of pages) for (const e of HC.parser(h)) if (vise(sel, e)) out.push(e); return out; }
+const ARBRES = new Map();
+function arbre(h) { if (!ARBRES.has(h)) { if (ARBRES.size > 200) ARBRES.clear(); ARBRES.set(h, require("./htmlcode.js").parser(h)); } return ARBRES.get(h); }
+function elementsDe(sel, pages) { const out = []; for (const h of pages) for (const e of arbre(h)) if (vise(sel, e)) out.push(e); return out; }
 /* centrage horizontal obtenu autrement (règle B9) : margin-left/right auto, ou text-align:center sur un conteneur de l'élément */
 function centreAutrement(r, blocsEleve, pages) {
   if (r.prop !== "margin" || !/auto/.test(r.val)) return false;
@@ -149,21 +173,31 @@ function centreAutrement(r, blocsEleve, pages) {
 function evaluer(regles, blocsEleve, pages) {
   return regles.map((r) => {
     const trouves = [];
-    for (const b of blocsEleve) for (const s of b.sels) { const q = compareSel(r.sel, s); if (q) trouves.push({ q, b, s }); }
+    const etats = [];
+    for (const b of blocsEleve) for (const s of b.sels) { const q = compareSel(r.sel, s); if (q === "etat") etats.push({ q, b, s }); else if (q) trouves.push({ q, b, s }); }
     // sélecteur attendu absent : les déclarations écrites sous un autre sélecteur qui vise les mêmes éléments
     // (input au lieu de .bouton) sont évaluées ; seul le sélecteur est compté faux
     if (!trouves.length && pages && pages.length) {
-      const cibles = elementsDe(r.sel, pages);
-      if (cibles.length) for (const b of blocsEleve) for (const sl of b.sels) if (!/:/.test(sl) && cibles.some((e) => vise(sl, e))) trouves.push({ q: "autre", b, s: sl });
+      const cibles = elementsDe(parties(normSel(r.sel)).base, pages);
+      // sélecteur différent qui vise exactement les mêmes éléments (img pour #logo quand le logo est la seule image) : toléré
+      const etat = parties(normSel(r.sel)).etat;
+      if (cibles.length) for (const b of blocsEleve) for (const sl of b.sels) {
+        const ps = parties(normSel(sl));
+        if (ps.etat !== etat || !cibles.some((e) => vise(ps.base, e))) continue;
+        const siens = elementsDe(ps.base, pages);
+        trouves.push({ q: siens.length === cibles.length && siens.every((e) => cibles.includes(e)) ? "tolere" : etat ? null : "autre", b, s: sl });
+      }
+      for (let i = trouves.length - 1; i >= 0; i--) if (!trouves[i].q) trouves.splice(i, 1);
     }
+    if (!trouves.length) trouves.push(...etats);
     if (!trouves.length) return { sel: "absent", decl: "absent", detail: "sélecteur « " + r.sel + " » absent du code" };
     const meilleur = trouves.reduce((x, y) => (ORDRE[y.q] > ORDRE[x.q] ? y : x));
-    const decls = [].concat(...trouves.filter((t) => t.q === meilleur.q || true).map((t) => t.b.decl));
+    const decls = [].concat(...trouves.filter((t) => (t.q === "etat") === (meilleur.q === "etat")).map((t) => t.b.decl));
     const x = declTrouvee(decls, r.prop, r.val);
     const autre = !x.ok && centreAutrement(r, blocsEleve, pages);
     const out = { sel: meilleur.q, approx: meilleur.q === "approx" ? meilleur.s : "", decl: x.ok ? "ok" : autre ? "centre" : x.d ? "faux" : "absent" };
     if (autre) { out.detail = "centrage de « " + r.sel + " » obtenu autrement (toléré)"; return out; }
-    if (meilleur.q === "autre") out.detail = "sélecteur « " + meilleur.s + " » au lieu de « " + r.sel + " » ; ";
+    if (meilleur.q === "autre" || meilleur.q === "etat") out.detail = "sélecteur « " + meilleur.s + " » au lieu de « " + r.sel + " » ; ";
     else out.detail = "";
     out.detail += (meilleur.q === "tolere" ? "sélecteur « " + meilleur.s + " » accepté pour « " + r.sel + " » ; " : meilleur.q === "approx" ? "sélecteur « " + meilleur.s + " » pris pour « " + r.sel + " » ; " : "")
       + (x.ok ? "" : x.d ? r.prop + " : « " + x.d.val + " » au lieu de « " + r.val + " »" : r.prop + " absente de « " + meilleur.s + " »");
@@ -171,4 +205,4 @@ function evaluer(regles, blocsEleve, pages) {
   });
 }
 
-module.exports = { lireSources, evaluer, compareSel, memeValeur };
+module.exports = { lireSources, evaluer, compareSel, memeValeur, declTrouvee };

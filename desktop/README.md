@@ -73,6 +73,14 @@ Types de parties : `tableau` (colonnes + nombre de lignes), `surprise` (débloca
 - **Personnalisation** : réglages de notation par devoir, correction adaptée par élève (erreurs de forme ignorées, pénalités ≤ 1 pt), message d'alerte reformulé accepté (D4), colonne « Réf. » pour saisir votre note à la main et voir l'écart.
 - **Export** : feuille « Grille officielle » (format correcteurAuto : une colonne par critère, ligne « Détail »), notes provisoires signalées.
 
+### 1.7.0 — sujets en tableau « Tâche | À faire »
+
+- Nouveau format reconnu : tâches H1…, C1…, J1… et barème par partie (« 1. Fichier index.html (…/4 points) »). Chaque tâche devient des critères vérifiés dans le code (HTML, CSS, JS) ; un quart de point par élément vérifiable, ramené au total de la partie.
+- C1 « extraire les balises <style> » : nouvelle vérification « transfert » (règles d'origine lues dans les ressources) + balise supprimée et page liée.
+- Contrôle (test + message + arrêt) sans son message = contrôle absent (0) : new Date(), > ou return écrits ailleurs ne comptent plus.
+- CSS : aucune propriété demandée écrite = tâche non faite (0) ; a:hover pour a:active = −0,25 (sélecteur) ; sélecteur qui vise les mêmes éléments (img pour #logo) toléré ; translateX = translate, margin-top = margin 15px 0 0 0, transition sans « ease ».
+- Math.floor pour Math.trunc demandé : −0,25. Banc d'essai : 107/107 (nouveau sujet DC1 RoboClub, 22 erreurs).
+
 ### 1.6.9 — mauvaise balise
 
 - Décision du professeur : une balise différente de celle demandée (h1 au lieu de h2) coûte −0,25, le reste de l'élément reste noté ; tests H26–H27 (85/85).

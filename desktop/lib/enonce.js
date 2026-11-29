@@ -6,7 +6,7 @@
    4. pour chaque question, les vérifications automatiques possibles (fichier, balises, propriétés CSS,
       fonctions JavaScript, PHP/MySQL, requête SQL) ; les questions de cours restent « manuel ». */
 "use strict";
-const CSSFR = require("./cssfr.js"), STYLECALC = require("./stylecalc.js"), HTMLFR = require("./htmlfr.js"), BAC = require("./bacgrille.js");
+const CSSFR = require("./cssfr.js"), STYLECALC = require("./stylecalc.js"), HTMLFR = require("./htmlfr.js"), BAC = require("./bacgrille.js"), TACHES = require("./tachegrille.js");
 const fs = require("fs");
 const path = require("path");
 
@@ -619,6 +619,9 @@ function normaliserTableaux(texte) {
 function analyser(texte, opts) {
   opts = opts || {};
   texte = normaliserTableaux(texte);
+  // sujet en tableau « Tâche | À faire » (H1…, C1…, J1…) avec un barème par partie
+  const taches = TACHES.analyserTaches(texte, opts);
+  if (taches) return taches;
   const { racine, bareme } = structure(texte);
   // pas de partie ni de question repérée : une seule ligne à noter
   racine.enfants = racine.enfants.filter((p) => p.enfants.length || p.pts !== null || (p.texte || "").trim().length > 20 || !p.implicite);

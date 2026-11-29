@@ -477,6 +477,19 @@ function motifs(param) {
   });
 }
 const arrondi = (x) => Math.round(x * 100) / 100;
+/* D4 : un message reformulé n'est accepté que s'il existe dans la fonction un message (alert, innerHTML) qui ne correspond à aucun
+   autre message imposé de la grille — l'alerte d'un autre contrôle ne remplace pas un contrôle absent */
+function messageLibre(ctx, cb, moi, alerteSeule) {
+  if (!/alert\s*\(|innerHTML\s*=/.test(cb)) return false;
+  const mm = ctx.memo || (ctx.memo = {});
+  if (!mm.msgGrille) mm.msgGrille = [].concat(...(ctx.grille || []).filter((g) => g.verif === "contient").map((g) => motifs(g.param).filter((x) => /^@?[\w$]*:{0,2}\/\(\?:\)/.test(x.m))));
+  const autres = mm.msgGrille.filter((x) => x.m !== moi);
+  const alertes = Array.from(cb.matchAll(/alert\s*\(\s*([\s\S]*?)\)\s*;?\s*$/gm)).map((x) => x[1]);
+  const textes = alertes.length || alerteSeule ? alertes : Array.from(cb.matchAll(/innerHTML\s*=\s*([^;]+)/g)).map((x) => x[1]);
+  if (!textes.length) return false;
+  const re = (x) => { const r = /^@?[\w$]*:{0,2}\/(.+)\/([a-z]*)$/s.exec(x.m); try { return r ? new RegExp(r[1], r[2] || "i") : null; } catch (e) { return null; } };
+  return textes.some((t) => !autres.some((x) => { const r = re(x); return r && r.test(t); }));
+}
 /* ressources fournies aux élèves : { dossier, fichiers (chemins relatifs) } */
 // fichier rendu identique à une ressource fournie (même nom, même contenu)
 function identiqueRessource(ctx, f) {
@@ -641,7 +654,9 @@ async function verifier(c, ctx) {
           && /\.charAt\s*\(\s*0\s*\)|\[\s*0\s*\]|\.substr(?:ing)?\s*\(\s*0\s*,\s*1\s*\)/.test(tout) && /\bfor\s*\(|\bwhile\s*\(|\.split\s*\(/.test(tout))
           return { m: m.m, score: 0.5, code: "A27", detail: "pas de variable " + vg[1] + " : initiales calculées autrement" };
         // message imposé reformulé : règle D4 (montant de l'étape 2, 0 = toléré)
-        if (/^@?[\w$]*:{0,2}\/\(\?:\)/.test(m.m) && regleActive(ctx, "D4")) { const cb = m.portee ? (absentes.has(m.portee) ? (subst[m.portee] ? extraireFonction(tout, subst[m.portee]) || "" : "") : extraireFonction(tout, m.portee) || "") : tout; if (!m.test(cb) && /alert\s*\(|innerHTML\s*=/.test(cb)) return { m: m.m, score: 0.5, code: "D4", detail: "message reformulé" }; }
+        if (/^@?[\w$]*:{0,2}\/\(\?:\)/.test(m.m) && regleActive(ctx, "D4")) { const cb = m.portee ? (absentes.has(m.portee) ? (subst[m.portee] ? extraireFonction(tout, subst[m.portee]) || "" : "") : extraireFonction(tout, m.portee) || "") : tout; if (!m.test(cb) && (c.ancre ? messageLibre(ctx, cb, m.m, /alert/i.test((c.exigence || "") + " " + (c.critere || ""))) : /alert\s*\(|innerHTML\s*=/.test(cb))) return { m: m.m, score: 0.5, code: "D4", detail: "message reformulé" }; }
+        // méthode imposée remplacée par une voisine au même résultat (Math.floor pour Math.trunc) : une erreur, −0,25
+        if (/Math\\\.trunc/.test(m.m) && !m.test(cible) && /Math\.(floor|round)\s*\(/.test(cible)) return { m: m.m, score: 0.5, code: "C1", detail: "Math." + /Math\.(floor|round)/.exec(cible)[1] + " au lieu de Math.trunc demandé" };
         const fh = /^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec(m.m);
         if (fh && new RegExp("function\\s+" + fh[1] + "\\s*[({\\r\\n]").test(cible)) return { m: m.m, score: 1 };
         const x = Object.assign({ m: m.m }, TOL.chercherMotif(m.portee ? m.m2 : m.m, cible, c.verif === "contient" && regleActive(ctx, "C1") ? 0.5 : 0));
@@ -652,6 +667,11 @@ async function verifier(c, ctx) {
         }
         return x;
       });
+      // contrôle (test + message + arrêt) : sans son message, le contrôle n'existe pas — new Date(), > ou return écrits ailleurs ne comptent pas
+      if (c.ancre === "message" && c.verif === "contient") {
+        const msgs = r.filter((x) => /^@?[\w$]*:{0,2}\/\(\?:\)/.test(x.m));
+        if (msgs.length && msgs.every((x) => !x.score)) return res(0, "Contrôle absent : message imposé introuvable (ni alert ni message reformulé)");
+      }
       // fonction présente mais vide : rien à évaluer dans ce critère
       const portee0 = (mo.find((m) => m.portee) || {}).portee || ((/^function\s+([A-Za-z_$][\w$]*)\s*\($/.exec((mo.find((m) => /^function\s/.test(m.m)) || {}).m || "") || [])[1]);
       const vides = [...new Set(mo.filter((m) => m.portee).map((m) => m.portee).concat(portee0 && /\.js$/i.test(l[0] || "") ? [portee0] : []))].filter((f) => { const b = extraireFonction(tout, f); return b !== null && b.slice(b.indexOf("{") + 1).replace(/\}\s*$/, "").trim() === ""; });
@@ -737,6 +757,30 @@ async function verifier(c, ctx) {
       o.revoir = true;
       return o;
     }
+    case "transfert": {
+      // règles des balises <style> de pages fournies déplacées dans la feuille externe : chaque règle source doit s'y retrouver (−0,25 par règle perdue)
+      const pagesSrc = String(c.param || "").split(/\s*,\s*/).filter(Boolean);
+      const lire = (f) => { try { return fs.readFileSync(f, "utf8"); } catch (e) { return ""; } };
+      const sources = [];
+      for (const pg of pagesSrc) {
+        const nom = pg.toLowerCase();
+        const r = ctx.ressources && ctx.ressources.fichiers.find((x) => x.split("/").pop().toLowerCase() === nom);
+        const eleve = ctx.fichiers.find((x) => x.split("/").pop().toLowerCase() === nom);
+        const html = (r && lire(path.join(ctx.ressources.dossier, r))) || (eleve && lire(path.join(ctx.base, eleve))) || "";
+        for (const b of CSSCODE.lireSources([{ html: true, texte: html }])) for (const sl of b.sels) if (!sources.some((x) => x.sel === sl)) sources.push({ sel: sl, decl: b.decl });
+      }
+      if (!sources.length) return { points: null, justif: "Règles d'origine introuvables (ressources non fournies et balises <style> supprimées) : à noter à la main", auto: false };
+      const feuilles = trouver(ctx.fichiers, c.fichier, (f) => /\.css$/i.test(f));
+      if (!feuilles.length) return res(0, "Feuille « " + c.fichier + " » absente");
+      const cible = CSSCODE.lireSources(feuilles.map((f) => ({ html: false, texte: lire(path.join(ctx.base, f)) })));
+      const perdues = sources.filter((s0) => {
+        const decls = [].concat(...cible.filter((b) => b.sels.some((x) => { const q = CSSCODE.compareSel(s0.sel, x); return q === "ok" || q === "tolere"; })).map((b) => b.decl));
+        return !decls.length || s0.decl.some((d) => !CSSCODE.declTrouvee(decls, d.prop, d.val).ok);
+      });
+      const o = res(perdues.length === sources.length ? 0 : pts - 0.25 * perdues.length, perdues.length ? perdues.length + " règle(s) sur " + sources.length + " absente(s) ou incomplète(s) dans " + feuilles[0] + " : " + perdues.slice(0, 4).map((x) => x.sel).join(", ") : "Les " + sources.length + " règles des balises <style> sont dans " + feuilles[0]);
+      if (perdues.length) o.revoir = true;
+      return o;
+    }
     case "css": {
       // lecture du CODE (pas de l'aperçu) : points du critère − 0,25 par erreur (sélecteur ou propriété : valeur)
       const regles = STYLECALC.parserRegles(c.param);
@@ -760,8 +804,12 @@ async function verifier(c, ctx) {
       // −0,25 par erreur (sélecteur absent, propriété : valeur fausse ou absente), jamais de fraction de quart de point
       // un sélecteur faux ou absent n'est compté qu'une fois dans la copie (comme « application » dans les barèmes officiels)
       mm.selErr = mm.selErr || new Set();
-      const selAbsents = new Set(vus.map((x, i) => (x.sel === "absent" || x.sel === "autre" ? regles[i].sel : null)).filter((k) => k && !mm.selErr.has(k)));
+      const selAbsents = new Set(vus.map((x, i) => (x.sel === "absent" || x.sel === "autre" || x.sel === "etat" ? regles[i].sel : null)).filter((k) => k && !mm.selErr.has(k)));
       selAbsents.forEach((k) => mm.selErr.add(k));
+      // aucune des propriétés demandées n'est écrite : la tâche n'est pas faite, le sélecteur (écrit pour d'autres règles) ne rapporte rien
+      // (sauf si le même sélecteur sert à un autre critère de la même question : « Le résultat — gras » à côté de « Le résultat — centré »)
+      const voisins = (ctx.grille || []).filter((g) => g !== c && g.verif === "css" && g.question === c.question && STYLECALC.parserRegles(g.param).some((x) => regles.some((y) => y.sel === x.sel)));
+      if (!voisins.length && vus.every((x) => x.decl === "absent")) return res(0, "Aucune des propriétés demandées n'est écrite : " + vus.map((x) => x.detail).filter(Boolean).slice(0, 3).join(" ; "));
       const erreurs = selAbsents.size + vus.filter((x) => x.decl !== "ok").length;
       const obtenu = pts - 0.25 * erreurs;
       const nSel = vus.filter((x) => x.sel !== "absent").length, nDecl = vus.filter((x) => x.decl === "ok").length, n = regles.length;
