@@ -1,0 +1,358 @@
+{
+  "_source": "Aides pédagogiques 2024-2025, Sciences de l'Informatique (annexe CSS3) — référence Bac 2026-27",
+  "Sélecteurs": [
+    {
+      "sélecteur": "*",
+      "définition": "Sélectionne tous les éléments."
+    },
+    {
+      "sélecteur": "element",
+      "définition": "Sélectionne tous les éléments de type element."
+    },
+    {
+      "sélecteur": "#id",
+      "définition": "Cible un élément en fonction de la valeur de son attribut id."
+    },
+    {
+      "sélecteur": ".class",
+      "définition": "Cible les éléments en fonction de la valeur de leur attribut class."
+    },
+    {
+      "sélecteur": "element[attr]",
+      "définition": "Cible les éléments qui possèdent l'attribut attr."
+    },
+    {
+      "sélecteur": "element[attr=valeur]",
+      "définition": "Cible les éléments en fonction de la valeur de l'attribut attr."
+    },
+    {
+      "sélecteur": "element.class",
+      "définition": "Cible tous les éléments de type element en fonction de la valeur de leur attribut class."
+    },
+    {
+      "sélecteur": "a:link",
+      "définition": "Cible tous les liens non visités."
+    },
+    {
+      "sélecteur": "a:visited",
+      "définition": "Cible tous liens visités."
+    },
+    {
+      "sélecteur": "a:hover",
+      "définition": "Cible l'élément au moment où l'utilisateur le survole avec le pointeur de la souris."
+    },
+    {
+      "sélecteur": "a:active",
+      "définition": "Cible tous les liens activés."
+    }
+  ],
+  "remarqueSélecteurs": "Pour grouper plusieurs sélecteurs dans une règle, les séparer par des virgules.",
+  "Propriétés des tableaux": [
+    {
+      "propriété": "table-layout",
+      "définition": "Définit la façon de disposer les cellules, lignes et colonnes d'un tableau."
+    },
+    {
+      "propriété": "border-collapse",
+      "définition": "Définit si les bordures des cellules sont fusionnées ou séparées.",
+      "valeurs": [
+        "separate",
+        "collapse"
+      ]
+    }
+  ],
+  "Propriétés des boîtes": [
+    {
+      "propriété": "width",
+      "définition": "Définit la largeur d'un élément."
+    },
+    {
+      "propriété": "height",
+      "définition": "Définit la hauteur d'un élément."
+    },
+    {
+      "propriété": "position",
+      "définition": "Spécifie le type de la méthode de positionnement utilisée pour un élément.",
+      "valeurs": [
+        "absolute",
+        "fixed",
+        "relative",
+        "static",
+        "sticky"
+      ]
+    },
+    {
+      "propriété": "float",
+      "définition": "Place/Fait flotter un élément dans un conteneur.",
+      "valeurs": [
+        "left",
+        "right",
+        "none"
+      ]
+    },
+    {
+      "propriété": "padding",
+      "définition": "Propriété abrégée qui définit la marge intérieure d'un élément des 4 côtés."
+    },
+    {
+      "propriété": "margin",
+      "définition": "Définit les marges d'un élément."
+    },
+    {
+      "propriété": "box-shadow",
+      "définition": "Ajoute des ombres à la boîte d'un élément."
+    },
+    {
+      "propriété": "display",
+      "définition": "Spécifie le comportement d'affichage d'un élément.",
+      "valeurs": [
+        "inline",
+        "block",
+        "inline-block"
+      ]
+    },
+    {
+      "propriété": "top",
+      "définition": "Position verticale, par rapport au haut, d'un élément positionné."
+    },
+    {
+      "propriété": "bottom",
+      "définition": "Position verticale, par rapport au bas, d'un élément positionné."
+    },
+    {
+      "propriété": "left",
+      "définition": "Position horizontale, par rapport à la gauche, d'un élément positionné."
+    },
+    {
+      "propriété": "right",
+      "définition": "Position horizontale, par rapport à la droite, d'un élément positionné."
+    },
+    {
+      "propriété": "overflow",
+      "définition": "Comportement du contenu lorsqu'il déborde de la boîte d'un élément.",
+      "valeurs": [
+        "visible",
+        "hidden",
+        "clip",
+        "scroll",
+        "auto"
+      ]
+    },
+    {
+      "propriété": "opacity",
+      "définition": "Définit le niveau de transparence."
+    }
+  ],
+  "Propriétés de mise en forme du texte": [
+    {
+      "propriété": "font-family",
+      "définition": "Spécifie les noms de polices possibles par ordre de préférence."
+    },
+    {
+      "propriété": "font-weight",
+      "définition": "Manière dont les caractères d'un texte doivent être affichés.",
+      "valeurs": [
+        "bold",
+        "bolder",
+        "lighter"
+      ]
+    },
+    {
+      "propriété": "font-style",
+      "définition": "Spécifie le style d'un texte.",
+      "valeurs": [
+        "italic"
+      ]
+    },
+    {
+      "propriété": "font-size",
+      "définition": "Spécifie la taille d'une police."
+    },
+    {
+      "propriété": "font",
+      "définition": "Super-propriété : font-family, font-weight, font-style, font-size."
+    },
+    {
+      "propriété": "text-align",
+      "définition": "Alignement horizontal d'un texte.",
+      "valeurs": [
+        "left",
+        "center",
+        "right",
+        "justify"
+      ]
+    },
+    {
+      "propriété": "text-shadow",
+      "définition": "Définit une ombre au texte."
+    },
+    {
+      "propriété": "text-transform",
+      "définition": "Transformation en majuscules ou minuscules.",
+      "valeurs": [
+        "uppercase",
+        "lowercase",
+        "capitalize"
+      ]
+    },
+    {
+      "propriété": "color",
+      "définition": "Spécifie la couleur du texte."
+    }
+  ],
+  "Propriétés des bordures": [
+    {
+      "propriété": "border-color",
+      "définition": "Couleur des bordures."
+    },
+    {
+      "propriété": "border-style",
+      "définition": "Style des bordures."
+    },
+    {
+      "propriété": "border-radius",
+      "définition": "Rayon des coins arrondis."
+    },
+    {
+      "propriété": "border-width",
+      "définition": "Largeur des bordures.",
+      "valeurs": [
+        "medium",
+        "thin",
+        "thick",
+        "valeur en px"
+      ]
+    },
+    {
+      "propriété": "border",
+      "définition": "Super-propriété : border-color, border-style, border-width, border-radius."
+    }
+  ],
+  "Transformation": [
+    {
+      "propriété": "transform",
+      "définition": "Applique un effet de transformation 2D ou 3D.",
+      "valeurs": [
+        "rotate()",
+        "skew()",
+        "scale()",
+        "translate()"
+      ]
+    }
+  ],
+  "Propriétés des listes": [
+    {
+      "propriété": "list-style-type",
+      "définition": "Type de marqueur.",
+      "valeurs": [
+        "circle",
+        "square",
+        "upper-roman",
+        "lower-alpha"
+      ]
+    },
+    {
+      "propriété": "list-style-position",
+      "définition": "Position des marqueurs.",
+      "valeurs": [
+        "outside",
+        "inside"
+      ]
+    },
+    {
+      "propriété": "list-style-image",
+      "définition": "Image comme marqueur."
+    },
+    {
+      "propriété": "list-style",
+      "définition": "Super-propriété : list-style-type, list-style-position, list-style-image."
+    }
+  ],
+  "Propriétés d'arrière-plan": [
+    {
+      "propriété": "background-color",
+      "définition": "Couleur d'arrière-plan."
+    },
+    {
+      "propriété": "background-image",
+      "définition": "Image d'arrière-plan."
+    },
+    {
+      "propriété": "background-repeat",
+      "définition": "Répétition de l'image d'arrière-plan.",
+      "valeurs": [
+        "repeat",
+        "repeat-x",
+        "repeat-y"
+      ]
+    },
+    {
+      "propriété": "background-size",
+      "définition": "Taille de l'image d'arrière-plan."
+    },
+    {
+      "propriété": "background",
+      "définition": "Super-propriété : background-color, background-image, background-repeat, background-size."
+    }
+  ],
+  "Transition": [
+    {
+      "propriété": "transition-delay",
+      "définition": "Délai avant le début de la transition."
+    },
+    {
+      "propriété": "transition-duration",
+      "définition": "Durée de la transition."
+    },
+    {
+      "propriété": "transition-property",
+      "définition": "Propriétés CSS concernées par la transition."
+    },
+    {
+      "propriété": "transition",
+      "définition": "Super-propriété : transition-property, transition-duration, transition-delay."
+    }
+  ],
+  "Propriétés des images": [
+    {
+      "propriété": "filter",
+      "définition": "Définit des filtres sur un élément.",
+      "valeurs": [
+        "blur()",
+        "grayscale()",
+        "invert()"
+      ]
+    }
+  ],
+  "Animation": [
+    {
+      "propriété": "@keyframes",
+      "définition": "Spécifie les états clés de l'animation."
+    },
+    {
+      "propriété": "animation-name",
+      "définition": "Nom de l'animation."
+    },
+    {
+      "propriété": "animation-delay",
+      "définition": "Délai avant le début de l'animation."
+    },
+    {
+      "propriété": "animation-duration",
+      "définition": "Durée de l'animation."
+    },
+    {
+      "propriété": "animation-iteration-count",
+      "définition": "Nombre de répétitions."
+    },
+    {
+      "propriété": "animation-direction",
+      "définition": "Direction de l'animation."
+    },
+    {
+      "propriété": "animation",
+      "définition": "Super-propriété : animation-name, animation-duration, animation-delay, animation-iteration-count, animation-direction."
+    }
+  ],
+  "important": "Pour exprimer les mesures des dimensions, se limiter aux unités pixel et %."
+}

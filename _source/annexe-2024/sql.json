@@ -1,0 +1,76 @@
+{
+  "_source": "Aides pédagogiques 2024-2025, Sciences de l'Informatique (annexe SQL) — référence Bac 2026-27",
+  "Opérateurs logiques": [
+    "AND",
+    "OR",
+    "NOT"
+  ],
+  "Types": [
+    "INT",
+    "DECIMAL",
+    "CHAR",
+    "VARCHAR",
+    "TEXT",
+    "DATE",
+    "TIME",
+    "DATETIME"
+  ],
+  "Contraintes": [
+    "NOT NULL",
+    "DEFAULT",
+    "CHECK",
+    "PRIMARY KEY",
+    "UNIQUE",
+    "FOREIGN KEY",
+    "REFERENCES",
+    "ON UPDATE CASCADE",
+    "ON DELETE CASCADE"
+  ],
+  "Opérateurs de comparaison": [
+    "=",
+    "<>",
+    ">",
+    "<",
+    ">=",
+    "<=",
+    "IN",
+    "BETWEEN",
+    "LIKE",
+    "IS"
+  ],
+  "LDD": [
+    "CREATE DATABASE",
+    "DROP DATABASE",
+    "CREATE TABLE … [CONSTRAINT]",
+    "ALTER TABLE … ADD colonne",
+    "ALTER TABLE … DROP colonne",
+    "ALTER TABLE … ALTER/MODIFY colonne type",
+    "ALTER TABLE … RENAME/CHANGE nom1 TO nom2",
+    "ALTER TABLE … ADD CONSTRAINT",
+    "ALTER TABLE … DROP CONSTRAINT",
+    "ALTER TABLE … ENABLE/DISABLE CONSTRAINT",
+    "DROP TABLE"
+  ],
+  "Date": [
+    "DATE()",
+    "DAY()",
+    "MONTH()",
+    "YEAR()",
+    "NOW()",
+    "ADDDATE()",
+    "DATEDIFF()"
+  ],
+  "Agrégats": [
+    "AVG()",
+    "COUNT()",
+    "MAX()",
+    "MIN()",
+    "SUM()"
+  ],
+  "LMD": [
+    "SELECT [DISTINCT] … [AS] … FROM … [WHERE] [GROUP BY] [HAVING] [ORDER BY ASC/DESC]",
+    "INSERT INTO … VALUES",
+    "UPDATE … SET … [WHERE]",
+    "DELETE FROM … [WHERE]"
+  ]
+}

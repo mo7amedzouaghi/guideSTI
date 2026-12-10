@@ -1,0 +1,96 @@
+{
+  "_source": "Aides pédagogiques 2024-2025, Sciences de l'Informatique (annexe JS) — référence Bac 2026-27",
+  "Entrée": [
+    "prompt()"
+  ],
+  "Sorties": [
+    "alert()",
+    "document.write()",
+    "innerHTML (propriété)"
+  ],
+  "Opérateurs logiques": [
+    "&&",
+    "||",
+    "!"
+  ],
+  "Opérateurs de comparaison": [
+    "==",
+    "!=",
+    ">",
+    ">=",
+    "<",
+    "<="
+  ],
+  "Opérateurs arithmétiques": [
+    "+",
+    "-",
+    "*",
+    "/",
+    "%"
+  ],
+  "Fonctions": [
+    "isNaN(ch)",
+    "Number(ch)",
+    "parseFloat(ch)",
+    "parseInt(ch [,b])",
+    "String(a)"
+  ],
+  "Math": [
+    "Math.abs(x)",
+    "Math.sqrt(x)",
+    "Math.round(x)",
+    "Math.trunc(x)",
+    "Math.random()"
+  ],
+  "String": [
+    "+ (concaténation)",
+    "ch.length",
+    "ch.indexOf(ch1 [,p])",
+    "ch.lastIndexOf(ch1 [,p])",
+    "ch.substring(d, f)",
+    "ch.replace(ch1, ch2)",
+    "ch.toLowerCase()",
+    "ch.toUpperCase()",
+    "ch.trim()",
+    "String.fromCharCode(num, …, numN)"
+  ],
+  "Date": [
+    "new Date()",
+    "new Date(ch)",
+    "d.getDate()",
+    "d.getMonth()",
+    "d.getFullYear()",
+    "d.toString()"
+  ],
+  "Array": [
+    "length",
+    "littéraux [ ]"
+  ],
+  "Sélection d'éléments": [
+    "document.getElementById()",
+    "document.getElementsByName()"
+  ],
+  "Modification": {
+    "attributs": [
+      "value",
+      "checked",
+      "disabled",
+      "readonly",
+      "src",
+      "muted"
+    ],
+    "style": [
+      "color",
+      "background",
+      "border",
+      "font",
+      "width",
+      "height"
+    ],
+    "méthodes": [
+      "play()",
+      "pause()"
+    ],
+    "select": "selectedIndex pour récupérer l'indice de l'option sélectionnée"
+  }
+}

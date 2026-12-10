@@ -1,0 +1,536 @@
+{
+  "_source": "Aides pédagogiques 2024-2025, Sciences de l'Informatique (annexe HTML5) — référence Bac 2026-27",
+  "Listes": [
+    {
+      "balise": "<ul>",
+      "définition": "Définit une liste à puces.",
+      "attributs": []
+    },
+    {
+      "balise": "<ol>",
+      "définition": "Définit une liste ordonnée.",
+      "attributs": [
+        "reversed",
+        "type",
+        "start"
+      ]
+    },
+    {
+      "balise": "<li>",
+      "définition": "Définit un élément dans une liste.",
+      "attributs": []
+    }
+  ],
+  "Éléments d'en-tête": [
+    {
+      "balise": "<link>",
+      "définition": "Définit la relation entre le document actuel et une ressource externe.",
+      "attributs": [
+        "href",
+        "rel",
+        "type"
+      ]
+    },
+    {
+      "balise": "<meta>",
+      "définition": "Définit les métadonnées du document.",
+      "attributs": [
+        "charset",
+        "name",
+        "content"
+      ]
+    },
+    {
+      "balise": "<script>",
+      "définition": "Intègre un script côté client (JavaScript).",
+      "attributs": [
+        "src",
+        "type"
+      ]
+    },
+    {
+      "balise": "<style>",
+      "définition": "Définit les informations de style (CSS) pour un document.",
+      "attributs": [
+        "type",
+        "media"
+      ]
+    },
+    {
+      "balise": "<title>",
+      "définition": "Définit le titre du document.",
+      "attributs": []
+    }
+  ],
+  "Éléments de 1er niveau": [
+    {
+      "balise": "<html>",
+      "définition": "Représente la racine d'un document HTML.",
+      "attributs": []
+    },
+    {
+      "balise": "<head>",
+      "définition": "Conteneur de métadonnées placé entre la balise <html> et la balise <body>.",
+      "attributs": []
+    },
+    {
+      "balise": "<body>",
+      "définition": "Définit le corps du document.",
+      "attributs": []
+    }
+  ],
+  "Éléments de structuration d'une page web": [
+    {
+      "balise": "<header>",
+      "définition": "Conteneur pour le contenu d'introduction ou un ensemble de liens de navigation.",
+      "attributs": []
+    },
+    {
+      "balise": "<nav>",
+      "définition": "Définit un ensemble de liens de navigation.",
+      "attributs": []
+    },
+    {
+      "balise": "<footer>",
+      "définition": "Définit un pied de page pour un document ou une section.",
+      "attributs": []
+    },
+    {
+      "balise": "<section>",
+      "définition": "Définit une section dans un document.",
+      "attributs": []
+    },
+    {
+      "balise": "<article>",
+      "définition": "Spécifie un contenu indépendant et autonome.",
+      "attributs": []
+    },
+    {
+      "balise": "<aside>",
+      "définition": "Définit un contenu en dehors du contenu principal. Souvent placé sous forme de barre latérale.",
+      "attributs": []
+    },
+    {
+      "balise": "<main>",
+      "définition": "Définit le contenu principal d'un document.",
+      "attributs": []
+    }
+  ],
+  "Conteneurs": [
+    {
+      "balise": "<span>",
+      "définition": "Regroupe des éléments dans un bloc de contenu.",
+      "attributs": []
+    },
+    {
+      "balise": "<div>",
+      "définition": "Grouper plusieurs éléments Html de type block.",
+      "attributs": []
+    },
+    {
+      "balise": "<iframe>",
+      "définition": "Définit un cadre en ligne.",
+      "attributs": [
+        "src",
+        "name"
+      ]
+    }
+  ],
+  "Éléments de structuration de texte et média": [
+    {
+      "balise": "<cite>",
+      "définition": "Définit le titre d'une œuvre.",
+      "attributs": []
+    },
+    {
+      "balise": "<p>",
+      "définition": "Définit un paragraphe.",
+      "attributs": []
+    },
+    {
+      "balise": "<source>",
+      "définition": "Spécifie plusieurs ressources multimédias pour les éléments multimédias.",
+      "attributs": [
+        "src",
+        "type",
+        "media"
+      ]
+    },
+    {
+      "balise": "<hn>",
+      "définition": "Définit un titre de niveau n (de 1 à 6).",
+      "attributs": []
+    },
+    {
+      "balise": "<hr>",
+      "définition": "Définit une rupture thématique sous forme de ligne horizontale.",
+      "attributs": []
+    },
+    {
+      "balise": "<img>",
+      "définition": "Intègre une image.",
+      "attributs": [
+        "src",
+        "alt"
+      ]
+    },
+    {
+      "balise": "<figure>",
+      "définition": "Spécifie un conteneur autonome qui peut contenir divers éléments.",
+      "attributs": []
+    },
+    {
+      "balise": "<figcaption>",
+      "définition": "Définit une légende pour un élément <figure>.",
+      "attributs": []
+    },
+    {
+      "balise": "<audio>",
+      "définition": "Intégrer du contenu sonore dans un document.",
+      "attributs": [
+        "controls",
+        "src"
+      ]
+    },
+    {
+      "balise": "<video>",
+      "définition": "Intègre du contenu vidéo dans un document.",
+      "attributs": [
+        "controls",
+        "src"
+      ]
+    },
+    {
+      "balise": "<a>",
+      "définition": "Définit un lien hypertexte via l'attribut href.",
+      "attributs": [
+        "href",
+        "target"
+      ]
+    },
+    {
+      "balise": "<br>",
+      "définition": "Définit un retour à la ligne.",
+      "attributs": []
+    },
+    {
+      "balise": "<address>",
+      "définition": "Définit les coordonnées de l'auteur/propriétaire d'un document ou d'un article.",
+      "attributs": []
+    },
+    {
+      "balise": "<output>",
+      "définition": "(sans définition dans l'annexe)",
+      "attributs": []
+    },
+    {
+      "balise": "<mark>",
+      "définition": "Définit le texte qui doit être marqué ou mis en surbrillance.",
+      "attributs": []
+    },
+    {
+      "balise": "<details>",
+      "définition": "Spécifie des détails supplémentaires que l'utilisateur peut ouvrir et fermer à la demande.",
+      "attributs": [
+        "open"
+      ]
+    },
+    {
+      "balise": "<summary>",
+      "définition": "Définit un en-tête visible pour l'élément <details>.",
+      "attributs": []
+    }
+  ],
+  "Tableau": [
+    {
+      "balise": "<table>",
+      "définition": "Définit un tableau.",
+      "attributs": []
+    },
+    {
+      "balise": "<thead>",
+      "définition": "Définit l'entête d'un tableau.",
+      "attributs": []
+    },
+    {
+      "balise": "<tbody>",
+      "définition": "Définit le corps d'un tableau.",
+      "attributs": []
+    },
+    {
+      "balise": "<tfoot>",
+      "définition": "Définit le pied d'un tableau.",
+      "attributs": []
+    },
+    {
+      "balise": "<caption>",
+      "définition": "Définit une légende de tableau.",
+      "attributs": []
+    },
+    {
+      "balise": "<tr>",
+      "définition": "Définit une ligne dans un tableau.",
+      "attributs": []
+    },
+    {
+      "balise": "<th>",
+      "définition": "Définit une cellule d'en-tête dans un tableau.",
+      "attributs": []
+    },
+    {
+      "balise": "<td>",
+      "définition": "Définit une cellule dans un tableau.",
+      "attributs": []
+    }
+  ],
+  "Attributs globaux": [
+    {
+      "attribut": "class",
+      "définition": "Spécifie un nom de classe pour un élément."
+    },
+    {
+      "attribut": "hidden",
+      "définition": "Renseigne la visibilité d'un élément."
+    },
+    {
+      "attribut": "id",
+      "définition": "Spécifie un identifiant unique pour un élément HTML."
+    },
+    {
+      "attribut": "lang",
+      "définition": "Spécifie la langue du contenu de l'élément."
+    },
+    {
+      "attribut": "style",
+      "définition": "Spécifie un style en ligne."
+    },
+    {
+      "attribut": "title",
+      "définition": "Spécifie des informations supplémentaires sur un élément."
+    }
+  ],
+  "Évènements": [
+    {
+      "évènement": "onblur",
+      "définition": "Se déclenche au moment où l'élément perd le focus."
+    },
+    {
+      "évènement": "onclick",
+      "définition": "Se déclenche lors d'un clic sur l'élément."
+    },
+    {
+      "évènement": "onfocus",
+      "définition": "Se déclenche au moment où l'élément obtient le focus."
+    },
+    {
+      "évènement": "oninput",
+      "définition": "Se déclenche dès que la valeur d'un élément a changé."
+    },
+    {
+      "évènement": "onload",
+      "définition": "Se déclenche lorsque la page est complètement chargée."
+    },
+    {
+      "évènement": "onmouseover",
+      "définition": "Se déclenche lorsque le pointeur de la souris survole l'élément."
+    },
+    {
+      "évènement": "onmouseout",
+      "définition": "Se déclenche lorsque le pointeur de la souris sort de l'élément."
+    },
+    {
+      "évènement": "onplay",
+      "définition": "Se déclenche lorsque la lecture d'un fichier audio/vidéo commence."
+    },
+    {
+      "évènement": "onpause",
+      "définition": "Se déclenche lorsqu'un élément audio/vidéo est mis en pause."
+    },
+    {
+      "évènement": "onsubmit",
+      "définition": "Se déclenche lorsqu'un formulaire est soumis."
+    },
+    {
+      "évènement": "onchange",
+      "définition": "Se déclenche lorsque la valeur d'un élément est modifiée."
+    },
+    {
+      "évènement": "onkeydown",
+      "définition": "Se déclenche lorsqu'une touche du clavier est pressée."
+    },
+    {
+      "évènement": "onkeyup",
+      "définition": "Se déclenche lorsqu'une touche est relâchée."
+    }
+  ],
+  "Éléments de formulaire": [
+    {
+      "balise": "<form>",
+      "définition": "Crée un formulaire HTML.",
+      "attributs": [
+        "action",
+        "method",
+        "target"
+      ],
+      "valeurs": {
+        "method": [
+          "get",
+          "post"
+        ],
+        "target": [
+          "_self",
+          "_blank",
+          "_parent",
+          "_top",
+          "iframeName"
+        ]
+      }
+    },
+    {
+      "balise": "<fieldset>",
+      "définition": "Regroupe des éléments liés dans un formulaire.",
+      "attributs": []
+    },
+    {
+      "balise": "<legend>",
+      "définition": "Définit une légende pour l'élément <fieldset>.",
+      "attributs": []
+    },
+    {
+      "balise": "<label>",
+      "définition": "Définit un libellé pour un élément graphique.",
+      "attributs": []
+    },
+    {
+      "balise": "<input>",
+      "définition": "Définit un champ de saisie.",
+      "attributs": [],
+      "types": [
+        {
+          "types": [
+            "button",
+            "reset",
+            "submit"
+          ],
+          "génériques": [
+            "name",
+            "value",
+            "disabled"
+          ],
+          "spécifiques": []
+        },
+        {
+          "types": [
+            "text",
+            "email",
+            "tel"
+          ],
+          "génériques": [
+            "name",
+            "value",
+            "placeholder",
+            "readonly",
+            "required",
+            "disabled",
+            "list"
+          ],
+          "spécifiques": []
+        },
+        {
+          "types": [
+            "password"
+          ],
+          "génériques": [
+            "name",
+            "value",
+            "placeholder",
+            "readonly",
+            "required",
+            "disabled"
+          ],
+          "spécifiques": []
+        },
+        {
+          "types": [
+            "number",
+            "range"
+          ],
+          "génériques": [
+            "name",
+            "value",
+            "readonly",
+            "required",
+            "disabled"
+          ],
+          "spécifiques": [
+            "min",
+            "max"
+          ]
+        },
+        {
+          "types": [
+            "date",
+            "time"
+          ],
+          "génériques": [
+            "name",
+            "value",
+            "required",
+            "disabled"
+          ],
+          "spécifiques": [
+            "min",
+            "max"
+          ]
+        },
+        {
+          "types": [
+            "checkbox",
+            "radio"
+          ],
+          "génériques": [
+            "name",
+            "value",
+            "required",
+            "disabled"
+          ],
+          "spécifiques": [
+            "checked"
+          ]
+        }
+      ]
+    },
+    {
+      "balise": "<textarea>",
+      "définition": "Définit une zone de saisie de texte multilignes.",
+      "attributs": [
+        "name",
+        "cols",
+        "rows",
+        "readonly",
+        "required",
+        "disabled",
+        "placeholder",
+        "maxlength"
+      ]
+    },
+    {
+      "balise": "<select>",
+      "définition": "Définit une liste déroulante.",
+      "attributs": [],
+      "remarque": "Aucun attribut listé dans l'annexe (ni size, ni multiple, ni required)."
+    },
+    {
+      "balise": "<datalist>",
+      "définition": "Spécifie une liste d'options prédéfinies connectée à un élément <input>.",
+      "attributs": []
+    },
+    {
+      "balise": "<option>",
+      "définition": "Définit une option dans une liste de sélection.",
+      "attributs": [
+        "selected"
+      ]
+    }
+  ]
+}

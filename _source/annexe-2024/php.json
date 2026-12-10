@@ -1,0 +1,91 @@
+{
+  "_source": "Aides pédagogiques 2024-2025, Sciences de l'Informatique (annexe PHP) — référence Bac 2026-27",
+  "Types": [
+    "int",
+    "float",
+    "string",
+    "bool",
+    "array"
+  ],
+  "Transtypage": [
+    "(int)",
+    "(float)",
+    "(string)",
+    "(bool)",
+    "(array)"
+  ],
+  "Opérateurs de comparaison": [
+    "==",
+    "<>",
+    "<",
+    "<=",
+    ">",
+    ">="
+  ],
+  "Opérateurs arithmétiques": [
+    "+",
+    "-",
+    "*",
+    "/",
+    "%"
+  ],
+  "Opérateurs logiques": [
+    "&&",
+    "||",
+    "!"
+  ],
+  "Autres opérateurs": [
+    "=",
+    "."
+  ],
+  "Mathématiques": [
+    "abs()",
+    "sqrt()",
+    "round()",
+    "rand()"
+  ],
+  "Chaînes": [
+    "chr()",
+    "ord()",
+    "strlen()",
+    "strpos()",
+    "strcmp()",
+    "substr()",
+    "str_replace()",
+    "strtolower()",
+    "strtoupper()",
+    "trim()"
+  ],
+  "Tableaux": [
+    "count()",
+    "array()"
+  ],
+  "Date/Heure": [
+    "checkdate()",
+    "date()",
+    "strtotime()",
+    "time()"
+  ],
+  "Superglobales": [
+    "$_GET",
+    "$_POST"
+  ],
+  "Structures de langage": [
+    "echo"
+  ],
+  "Diverses": [
+    "die()",
+    "isset()",
+    "require()"
+  ],
+  "MySQLi (procédural)": [
+    "mysqli_connect()",
+    "mysqli_query()",
+    "mysqli_close()",
+    "mysqli_fetch_array()",
+    "mysqli_fetch_row()",
+    "mysqli_num_rows()",
+    "mysqli_affected_rows()",
+    "mysqli_error()"
+  ]
+}
