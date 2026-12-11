@@ -1,4 +1,114 @@
 {
+  "Variables, structures de contrôle et modules": [
+    {
+      "opérateur": "let",
+      "définition": "Déclare une variable (déclaration explicite).",
+      "exemple": "let nom = \"Ali\";\nlet note = 15.5;",
+      "remarques": [
+        "Portée : une variable déclarée dans une fonction est locale ; déclarée hors de toute fonction, elle est globale.",
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "variable déclarer let portée locale globale"
+    },
+    {
+      "opérateur": "const",
+      "définition": "Déclare une constante : sa valeur ne peut pas être modifiée.",
+      "exemple": "const TVA = 0.19;\nconst MAX = 20;",
+      "remarques": [
+        "Une nouvelle affectation d'une constante provoque une erreur.",
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "constante const valeur fixe"
+    },
+    {
+      "opérateur": "Types de données",
+      "définition": "string, number, boolean, array et date.",
+      "exemple": "let ville = \"Tunis\";      // string\nlet age = 16;             // number\nlet admis = true;         // boolean\nlet t = [12, 15];         // array\nlet d = new Date();       // date",
+      "remarques": [
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "types string number boolean array date"
+    },
+    {
+      "opérateur": "if / else / else if",
+      "définition": "Structure conditionnelle : exécute un bloc selon une condition.",
+      "exemple": "if (moy >= 15) {\n  alert(\"Très bien\");\n} else if (moy >= 10) {\n  alert(\"Admis\");\n} else {\n  alert(\"Refusé\");\n}",
+      "remarques": [
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "si sinon condition conditionnelle if else"
+    },
+    {
+      "opérateur": "switch",
+      "définition": "Structure conditionnelle à choix multiple selon la valeur d'une expression.",
+      "exemple": "switch (m) {\n  case 1: nom = \"janvier\"; break;\n  case 2: nom = \"février\"; break;\n  default: nom = \"autre\";\n}",
+      "remarques": [
+        "Chaque cas se termine par break ; default traite les autres valeurs.",
+        "Équivalent de la structure « Selon » en algorithmique.",
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "selon choix multiple switch case break default"
+    },
+    {
+      "opérateur": "for",
+      "définition": "Structure itérative à nombre de répétitions connu.",
+      "exemple": "for (let i = 0; i < ch.length; i++) {\n  alert(ch[i]);\n}",
+      "remarques": [
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "pour boucle répétition for parcours"
+    },
+    {
+      "opérateur": "while",
+      "définition": "Structure itérative : répète tant que la condition est vraie (test avant).",
+      "exemple": "let i = 0;\nwhile (i < t.length && t[i] != x) {\n  i++;\n}",
+      "remarques": [
+        "Le bloc peut ne jamais s'exécuter.",
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "tant que boucle while"
+    },
+    {
+      "opérateur": "do … while",
+      "définition": "Structure itérative : répète tant que la condition est vraie (test après).",
+      "exemple": "let n;\ndo {\n  n = Number(prompt(\"Note (0 à 20)\"));\n} while (isNaN(n) || n < 0 || n > 20);",
+      "remarques": [
+        "Le bloc s'exécute au moins une fois : idéal pour une saisie contrôlée.",
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "répéter jusqu'à boucle do while saisie contrôlée"
+    },
+    {
+      "opérateur": "function",
+      "définition": "Déclare un module (fonction) ; on l'appelle par son nom.",
+      "exemple": "function moyenne(a, b) {\n  return (a + b) / 2;\n}\nlet m = moyenne(12, 15);   // appel",
+      "remarques": [
+        "Il est recommandé de présenter les traitements sur les champs du formulaire sous forme de modules.",
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "module fonction déclarer appeler return"
+    },
+    {
+      "opérateur": "<script src=\"…\">",
+      "définition": "Intègre un script JavaScript à partir d'un fichier externe.",
+      "exemple": "<script src=\"script.js\"></script>",
+      "remarques": [
+        "Le code JS peut être placé dans la page et dans un fichier externe.",
+        "Aide pédagogique 3ème SI, septembre 2026, p. 5-6 (compétences JavaScript)."
+      ],
+      "niveau": 3,
+      "motsClés": "fichier externe script src js"
+    }
+  ],
   "Opérateurs logiques": [
     {
       "opérateur": "&&",
@@ -460,8 +570,8 @@
       "motsClés": "dernière position occurrence chercher extension"
     },
     {
-      "méthode": "ch.substring(d, f)",
-      "définition": "Retourne une sous-chaîne de ch de la position d à la position f (non incluse).",
+      "méthode": "ch.substring(d [, f])",
+      "définition": "Retourne une sous-chaîne de ch de la position d à la position f (non incluse). Sans f, jusqu'à la fin de ch.",
       "exemple": "let ch = \"Oued Ellil\";\nch.substring(0, 4);           // \"Oued\"\nch.substring(5, ch.length);   // \"Ellil\"\nch.substring(4, 0);           // \"Oued\" : bornes inversées automatiquement",
       "paramètres": [
         {
@@ -476,7 +586,8 @@
       "retour": "La sous-chaîne de d à f - 1.",
       "remarques": [
         "substr() et slice() ne sont pas dans l'annexe.",
-        "Le caractère d'indice f n'est pas inclus : substring(0, 3) donne 3 caractères."
+        "Le caractère d'indice f n'est pas inclus : substring(0, 3) donne 3 caractères.",
+        "Aide pédagogique 2026 : le paramètre f est facultatif (ch.substring(d) va jusqu'à la fin)."
       ],
       "niveau": 3,
       "motsClés": "sous-chaîne extraire partie couper substr slice"
