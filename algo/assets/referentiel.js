@@ -1,0 +1,8 @@
+(function(){var d=window.REF||[],q=document.getElementById("q"),l=document.getElementById("liste"),c=document.getElementById("compte"),n="";
+var esc=function(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")};
+var norm=function(s){return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
+function r(){var t=norm(q.value.trim());var res=d.filter(function(i){if(n&&String(i.n)!==n)return false;return !t||norm(i.e+" "+i.d+" "+i.c+" "+i.a+" "+i.p).indexOf(t)!==-1});
+c.textContent=res.length+" élément"+(res.length>1?"s":"");
+l.innerHTML=res.length?'<div class="tableau-wrap"><table class="t ref"><thead><tr><th>Élément</th><th>Algorithme</th><th>Python</th><th>Niveau</th></tr></thead><tbody>'+res.map(function(i){return "<tr><td><b>"+esc(i.e)+"</b><div>"+esc(i.d)+"</div>"+(i.r?"<div><i>"+esc(i.r)+"</i></div>":"")+"</td><td><pre>"+esc(i.a)+"</pre></td><td><pre>"+esc(i.p)+"</pre></td><td>"+(i.n===4?"Bac":i.n+"ème")+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="enc info"><span>Aucun élément : s\'il n\'est pas dans le référentiel, ne l\'enseignez pas.</span></p>'}
+document.getElementById("niv").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;n=b.getAttribute("data-v");this.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});r()});
+q.addEventListener("input",r);r()})();
